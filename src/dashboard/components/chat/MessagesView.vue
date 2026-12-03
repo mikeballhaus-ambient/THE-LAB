@@ -8,11 +8,15 @@ import SplitterPanel from 'primevue/splitterpanel';
 import { useMessagesView } from '../../../shared/composables/components/useMessagesView';
 import FollowupOptions from './FollowupOptions.vue';
 import LabChatCopyMessageButton from '@/shared/components/chat/LabChatCopyMessageButton.vue';
+import LabEcanSavingsChip from '@/shared/components/chat/LabEcanSavingsChip.vue';
 import {
   getLabSidecarMessageText,
   labSidecarMessageHasVisibleText,
 } from '@/shared/composables/lab-sidecar/lab-sidecar-chat-display';
+import { useLabEcanSavingsIndicators } from '@/shared/composables/useLabEcanSavingsIndicators';
 // Track expanded thinking sections by chatId - stable across message insertions
+
+const { showEcanSavings } = useLabEcanSavingsIndicators();
 
 
 const props = defineProps<{
@@ -335,6 +339,10 @@ watch(() => props.focusedAssistant, async (newVal, oldVal) => {
                     ref="assistantDisplay"
                     class="assistant-message max-h-[400px]! overflow-y-auto text-[13px]! text-lab-chat-assistant scrollbar-thin lab-chat-scrollbar"
                     v-html="agentMessageFormatter(message.contentBuffer || message.content)"
+                  />
+                  <LabEcanSavingsChip
+                    v-if="showEcanSavings && message.ecanSavings"
+                    :savings="message.ecanSavings"
                   />
                 </template>
               </div>

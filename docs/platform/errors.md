@@ -8317,3 +8317,40 @@ src/backend/utils/app-server-port-utils.ts(3,27): error TS2307: Cannot find modu
 src/backend/utils/app-server-port-utils.ts(105,5): error TS2591: Cannot find name 'process'. Do you need to install type definitions for node? Try `npm i --save-dev @types/node` and then add 'node' to the types field in your tsconfig.
 src/backend/utils/app-server-port-utils.ts(108,7): error TS2591: Cannot find name 'process'. Do you need to install type definitions for node? Try `npm i --save-dev @types/node` and then add 'node' to the types field in your tsconfig.
 src/backend/utils/app-server-port-utils.ts(110,7): error TS2591: Cannot find name 'process'. Do you need to install type definitions for node? Try `npm i --save-dev @types/node` and then add 'node' to the types field in your tsconfig.
+
+
+=== TYPE ERRORS FOR FILE: src/backend/chroma/lab-chroma-collections.ts ===
+src/backend/chroma/lab-chroma-collections.ts(38,5): error TS2322: Type 'null' is not assignable to type 'EmbeddingFunction | undefined'.
+
+
+=== TYPE ERRORS FOR FILE: src/scripts/lab-stack.ts ===
+src/scripts/lab-stack.ts(9,72): error TS2307: Cannot find module 'child_process' or its corresponding type declarations.
+src/scripts/lab-stack.ts(10,16): error TS2307: Cannot find module 'fs' or its corresponding type declarations.
+src/scripts/lab-stack.ts(11,18): error TS2307: Cannot find module 'path' or its corresponding type declarations.
+src/scripts/lab-stack.ts(12,31): error TS2307: Cannot find module 'url' or its corresponding type declarations.
+src/scripts/lab-stack.ts(91,10): error TS2591: Cannot find name 'process'. Do you need to install type definitions for node? Try `npm i --save-dev @types/node` and then add 'node' to the types field in your tsconfig.
+src/scripts/lab-stack.ts(105,21): error TS2503: Cannot find namespace 'NodeJS'.
+src/scripts/lab-stack.ts(116,26): error TS2591: Cannot find name 'process'. Do you need to install type definitions for node? Try `npm i --save-dev @types/node` and then add 'node' to the types field in your tsconfig.
+src/scripts/lab-stack.ts(161,19): error TS2591: Cannot find name 'process'. Do you need to install type definitions for node? Try `npm i --save-dev @types/node` and then add 'node' to the types field in your tsconfig.
+src/scripts/lab-stack.ts(172,7): error TS2591: Cannot find name 'process'. Do you need to install type definitions for node? Try `npm i --save-dev @types/node` and then add 'node' to the types field in your tsconfig.
+src/scripts/lab-stack.ts(173,18): error TS2591: Cannot find name 'process'. Do you need to install type definitions for node? Try `npm i --save-dev @types/node` and then add 'node' to the types field in your tsconfig.
+src/scripts/lab-stack.ts(183,7): error TS2591: Cannot find name 'process'. Do you need to install type definitions for node? Try `npm i --save-dev @types/node` and then add 'node' to the types field in your tsconfig.
+src/scripts/lab-stack.ts(190,13): error TS7006: Parameter 'line' implicitly has an 'any' type.
+src/scripts/lab-stack.ts(192,16): error TS7006: Parameter 'line' implicitly has an 'any' type.
+src/scripts/lab-stack.ts(198,26): error TS2591: Cannot find name 'process'. Do you need to install type definitions for node? Try `npm i --save-dev @types/node` and then add 'node' to the types field in your tsconfig.
+src/scripts/lab-stack.ts(219,7): error TS2591: Cannot find name 'process'. Do you need to install type definitions for node? Try `npm i --save-dev @types/node` and then add 'node' to the types field in your tsconfig.
+src/scripts/lab-stack.ts(313,33): error TS2591: Cannot find name 'process'. Do you need to install type definitions for node? Try `npm i --save-dev @types/node` and then add 'node' to the types field in your tsconfig.
+src/scripts/lab-stack.ts(314,15): error TS2591: Cannot find name 'process'. Do you need to install type definitions for node? Try `npm i --save-dev @types/node` and then add 'node' to the types field in your tsconfig.
+src/scripts/lab-stack.ts(327,35): error TS2591: Cannot find name 'process'. Do you need to install type definitions for node? Try `npm i --save-dev @types/node` and then add 'node' to the types field in your tsconfig.
+src/scripts/lab-stack.ts(330,33): error TS2591: Cannot find name 'process'. Do you need to install type definitions for node? Try `npm i --save-dev @types/node` and then add 'node' to the types field in your tsconfig.
+src/scripts/lab-stack.ts(450,5): error TS2591: Cannot find name 'process'. Do you need to install type definitions for node? Try `npm i --save-dev @types/node` and then add 'node' to the types field in your tsconfig.
+src/scripts/lab-stack.ts(452,3): error TS2591: Cannot find name 'process'. Do you need to install type definitions for node? Try `npm i --save-dev @types/node` and then add 'node' to the types field in your tsconfig.
+src/scripts/lab-stack.ts(455,3): error TS2591: Cannot find name 'process'. Do you need to install type definitions for node? Try `npm i --save-dev @types/node` and then add 'node' to the types field in your tsconfig.
+src/scripts/lab-stack.ts(466,30): error TS2591: Cannot find name 'process'. Do you need to install type definitions for node? Try `npm i --save-dev @types/node` and then add 'node' to the types field in your tsconfig.
+src/scripts/lab-stack.ts(471,47): error TS2591: Cannot find name 'process'. Do you need to install type definitions for node? Try `npm i --save-dev @types/node` and then add 'node' to the types field in your tsconfig.
+src/scripts/lab-stack.ts(479,19): error TS2591: Cannot find name 'process'. Do you need to install type definitions for node? Try `npm i --save-dev @types/node` and then add 'node' to the types field in your tsconfig.
+src/scripts/lab-stack.ts(482,5): error TS2591: Cannot find name 'process'. Do you need to install type definitions for node? Try `npm i --save-dev @types/node` and then add 'node' to the types field in your tsconfig.
+
+
+=== TYPE ERRORS FOR FILE: src/backend/chroma/lab-chroma-collections.ts ===
+src/backend/chroma/lab-chroma-collections.ts(16,32): error TS2352: Conversion of type '{ embeddingFunction: null; }' to type '{ embeddingFunction?: undefined; }' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.

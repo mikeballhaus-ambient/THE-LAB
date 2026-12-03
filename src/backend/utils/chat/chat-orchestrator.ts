@@ -22,6 +22,34 @@ import {
   applyStreamTurnRecoveryMessages,
 } from './model-turn-recovery';
 import type { LabChatRequestExtras } from '@/shared/game-platform/lab-assistant-banter/lab-game-banter-chat-request';
+import { SOCKET_EVENTS } from '@/shared/types';
+import type { StreamingDone } from '@/shared/types';
+
+async function emitLabEcanTurnComplete(
+  deps: ChatOrchestratorDeps,
+  sessionId: string,
+  chatId: string,
+  assistantPublicText?: string,
+): Promise<void> {
+  try {
+    const { finalizeLabEcanTurn } = await import('../../ecan/finalize-turn');
+    const ecanSavings = finalizeLabEcanTurn({
+      sessionId,
+      assistantPublicText,
+    });
+    if (!ecanSavings) return;
+    await chatUtils.dispatchUIResponse(deps.io, SOCKET_EVENTS.CONTENT_DONE, {
+      sessionId,
+      chatId,
+      ecanSavings,
+    } as StreamingDone);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    (await VSCodeLogger.getInstance()).warn(
+      `[ChatOrchestrator] ECAN finalize ignored: ${message}`,
+    );
+  }
+}
 
 /**
  * rm-46 **2.14** + **4.3** — shared post-tool continuation and initial user turns.
@@ -309,6 +337,15 @@ export class ChatOrchestrator {
           streamResponse.latestChunk,
           params.isDeveloperMode,
         );
+        if (streamResponse.contentBuffer?.trim()) {
+          await ConversationMemory.getInstance().addTurn({
+            userId: params.userId,
+            sessionId: params.sessionId,
+            role: 'assistant',
+            content: streamResponse.contentBuffer,
+          });
+        }
+        return;
       }
       if (streamResponse.contentBuffer?.trim()) {
         await ConversationMemory.getInstance().addTurn({
@@ -319,7 +356,6 @@ export class ChatOrchestrator {
         });
       }
       if (
-        streamResponse.toolCalls.length === 0 &&
         streamResponse.contentBuffer.length === 0 &&
         streamResponse.reasoningBuffer.length > 0 &&
         streamResponse.latestChunk
@@ -332,7 +368,14 @@ export class ChatOrchestrator {
           invalidToolCallError: updatedParser.invalidToolCallError ?? '',
           invalidToolCallOriginalJson: updatedParser.invalidToolCallOriginalJson ?? '',
         });
+        return;
       }
+      await emitLabEcanTurnComplete(
+        deps,
+        params.sessionId,
+        params.chatId,
+        streamResponse.contentBuffer,
+      );
       return;
     }
 
@@ -387,6 +430,15 @@ export class ChatOrchestrator {
         chatResponse.agentResponse,
         params.isDeveloperMode,
       );
+      if (chatResponse.agentResponse.message?.trim()) {
+        await ConversationMemory.getInstance().addTurn({
+          userId: params.userId,
+          sessionId: params.sessionId,
+          role: 'assistant',
+          content: chatResponse.agentResponse.message,
+        });
+      }
+      return;
     }
     if (chatResponse.agentResponse.message?.trim()) {
       await ConversationMemory.getInstance().addTurn({
@@ -397,7 +449,6 @@ export class ChatOrchestrator {
       });
     }
     if (
-      chatResponse.agentResponse.tool_calls.length === 0 &&
       chatResponse.agentResponse.message.length === 0 &&
       chatResponse.agentResponse.reasoning.length > 0 &&
       chatResponse.message
@@ -410,7 +461,15 @@ export class ChatOrchestrator {
         invalidToolCallError: updatedParser.invalidToolCallError ?? '',
         invalidToolCallOriginalJson: updatedParser.invalidToolCallOriginalJson ?? '',
       });
+      return;
     }
+
+    await emitLabEcanTurnComplete(
+      deps,
+      params.sessionId,
+      params.chatId,
+      chatResponse.agentResponse.message,
+    );
 
     (await VSCodeLogger.getInstance()).json('[ChatOrchestrator] batch turn complete', {
       sessionId: params.sessionId,

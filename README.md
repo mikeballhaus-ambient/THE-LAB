@@ -72,6 +72,10 @@ Both use the **same Dexie chat sessions** (switch tabs in the Sidecar; create/de
 
 Terminology: [docs/platform/lab-shell-terminology.md](docs/platform/lab-shell-terminology.md) · Sidecar guide: [docs/platform/lab-sidecar.md](docs/platform/lab-sidecar.md) (replaces the old chat preview peek)
 
+### ECAN reference (optional)
+
+THE-LAB is a **second official ECAN reference** (after Big Brain): Laboratory + Sidecar can use `@ecan-framework/core` + `@ecan-framework/node` for OWM projection, tool-result offload, and light P4 composed with persona MCP allowlists. Default **off** (`LAB_ECAN_REFERENCE=0`). Mapping and NCP-E sample: [ecan-mapping.md](docs/platform/ecan-mapping.md) · [ecan-replication.md](docs/platform/ecan-replication.md).
+
 ### Platform apps, catalog apps & integration
 
 THE-LAB ships two layers of **Apps** in one registry; **lab app integrations** give them the **same integration model**:
@@ -307,9 +311,9 @@ src/
 
 ## Author
 
-**Michael Ballhaus** (Ambient Technologies Group) — enterprise platform engineer; THE-LAB is a portfolio capstone (multi-agent orchestration, MCP, providers, KB RAG).
+**Michael Ballhaus** ([Ambient Technology Group](https://ambienttechnologygroup.com/)) — enterprise platform engineer; THE-LAB is a portfolio capstone (multi-agent orchestration, MCP, providers, KB RAG).
 
-**Contact:** [ambienttechnologygroup@gmail.com](mailto:ambienttechnologygroup@gmail.com) — commercial licensing and security reports.
+**Contact:** [contact@ambienttechnologygroup.com](mailto:contact@ambienttechnologygroup.com) — commercial licensing and security reports.
 
 ## License
 

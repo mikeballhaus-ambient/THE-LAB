@@ -10,7 +10,7 @@ THE-LAB source code in this repository is licensed to the public under the **GNU
 
 ### How to obtain a commercial license
 
-1. Email **[ambienttechnologygroup@gmail.com](mailto:ambienttechnologygroup@gmail.com)** with:
+1. Email **[contact@ambienttechnologygroup.com](mailto:contact@ambienttechnologygroup.com)** with:
    - Company name and contact
    - Intended use (internal, OEM, hosted service, etc.)
    - Rough deployment scale (seats, instances, or users)

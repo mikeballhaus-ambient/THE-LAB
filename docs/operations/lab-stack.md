@@ -7,7 +7,7 @@ Unified start/stop for THE-LAB on your machine. Design: [lab-stack-lifecycle.md]
 - **Node 20+**, `npm ci`
 - **Chroma server** — set **`THE_LAB_CHROMA_BIN`** in a root **`.env`** file (see below) if auto-detect fails. On **Windows x64**, never use the npm `chromadb` CLI (ARM64-only); use Python’s **`chroma.exe`**. `lab-stack` loads `.env` via dotenv and on Windows tries `where chroma` (skipping `node_modules`) and common `Python3xx\Scripts\chroma.exe` paths.
 
-Chroma data directory: `./chroma-data` (port **8000**).
+Chroma data directory: `./chroma-data` (port **8000**). Prefer Python **`chromadb>=1.5.2`** so the JS client (`chromadb@^3`) can open collections. Lab-stack probes `GET /api/v2/.../collections` after heartbeat and **respawns** if a stale process returns `KeyError('_type')`.
 
 **Optional `.env` (gitignored):**
 

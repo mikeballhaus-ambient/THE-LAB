@@ -303,6 +303,8 @@ export interface StreamingDone {
   sessionId: string,
   chatId: string,
   contextUsed?: number
+  /** ECAN savings vs counterfactual baseline (Laboratory / Sidecar when LAB_ECAN_REFERENCE=1). */
+  ecanSavings?: import('./lab-ecan-savings').LabEcanSavingsPayload
 }
 
 // Followup Tool Event Data - Phase 6

@@ -262,6 +262,17 @@ export class SessionManager {
     return data.labSidecarShowToolResults ?? false;
   }
 
+  async setLabEcanSavingsIndicatorsVisible(visible: boolean): Promise<void> {
+    await this.atomicMutate((record) => {
+      record.labEcanSavingsIndicatorsVisible = visible;
+    });
+  }
+
+  async getLabEcanSavingsIndicatorsVisible(): Promise<boolean> {
+    const data = await this.load();
+    return data.labEcanSavingsIndicatorsVisible ?? true;
+  }
+
   async setLabCatalogSidebarExpanded(expanded: boolean): Promise<void> {
     await this.atomicMutate((record) => {
       record.labCatalogSidebarExpanded = expanded;

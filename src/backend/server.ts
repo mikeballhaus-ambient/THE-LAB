@@ -65,6 +65,13 @@ let httpServer: HttpServer;
 let io: SocketIOServer;
 
 await databaseManager.initialize();
+try {
+  const { bootstrapLabEcanSqlite } = await import('./ecan/bootstrap');
+  bootstrapLabEcanSqlite();
+} catch (err) {
+  const message = err instanceof Error ? err.message : String(err);
+  console.warn(`[ECAN] SQLite bootstrap skipped: ${message}`);
+}
 registerDefaultPlatformAppsCatalog();
 const formsBuilderUrl = FormsBuilderUrlService.getInstance().initialize(appsService.getAllApps());
 console.log(`[THE-LAB] Forms Builder URL: ${formsBuilderUrl}`);

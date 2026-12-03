@@ -13,7 +13,7 @@
 - [ ] `LICENSE` (AGPL-3.0) at repo root
 - [ ] `COMMERCIAL.md`, `SECURITY.md`, `CONTRIBUTING.md`
 - [ ] README **License** and **Author** sections updated
-- [x] Business contact **`ambienttechnologygroup@gmail.com`** in COMMERCIAL, SECURITY, README
+- [x] Business contact **`contact@ambienttechnologygroup.com`** (+ site https://ambienttechnologygroup.com/) in COMMERCIAL, SECURITY, README
 - [ ] `package.json` includes `"license": "AGPL-3.0-or-later"` (npm metadata only)
 
 ---

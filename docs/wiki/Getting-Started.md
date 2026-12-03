@@ -2,7 +2,7 @@
 
 | Requirement | Notes |
 |-------------|--------|
-| **Node.js 20+** | Matches [CI](https://github.com/mikeballhaus-ambient/THE-LAB/blob/main/docs/ci/ci-v1-contract.md) (Ubuntu 24.04, Node 20). |
+| **Node.js 22+** | Matches [CI](https://github.com/mikeballhaus-ambient/THE-LAB/blob/main/docs/ci/ci-v1-contract.md) (Ubuntu 24.04, Node 22). |
 | **npm** | Use `npm ci` (lockfile required). |
 | **Git** | Clone from GitHub. |
 | **ChromaDB** | Started by `npm run dev` / `lab:start`. On **Windows x64**, set `THE_LAB_CHROMA_BIN` to Python’s `chroma.exe` — see [.env.example](https://github.com/mikeballhaus-ambient/THE-LAB/blob/main/.env.example). |

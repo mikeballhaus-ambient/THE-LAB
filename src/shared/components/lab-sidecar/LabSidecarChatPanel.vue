@@ -20,6 +20,7 @@ import {
 import { useLabSidecarActivityLabel } from '@/shared/composables/lab-sidecar/useLabSidecarActivityLabel';
 import { ensureLabSidecarActivitySettingsLoaded } from '@/shared/composables/lab-sidecar/useLabSidecarActivitySettingsState';
 import LabChatCopyMessageButton from '@/shared/components/chat/LabChatCopyMessageButton.vue';
+import LabEcanSavingsChip from '@/shared/components/chat/LabEcanSavingsChip.vue';
 import { useChatStickToBottom } from '@/shared/composables/useChatStickToBottom';
 import {
   summarizeToolResultMessage,
@@ -27,6 +28,7 @@ import {
   resolveToolCallFromLogData,
 } from '@/shared/utils/chat-tool-log-payload';
 import { useLabSidecarShowToolResults } from '@/shared/composables/lab-sidecar/useLabSidecarShowToolResults';
+import { useLabEcanSavingsIndicators } from '@/shared/composables/useLabEcanSavingsIndicators';
 
 const props = defineProps<{
   activeSessionRef: ChatSessionRecord | null;
@@ -46,6 +48,7 @@ const emit = defineEmits<{
 
 const { generateUniqueId } = useUniqueElementId();
 const { showToolResults, toggleShowToolResults } = useLabSidecarShowToolResults();
+const { showEcanSavings, toggleShowEcanSavings } = useLabEcanSavingsIndicators();
 const scrollRef = ref<HTMLElement | null>(null);
 const expandedToolBatchIds = ref<Set<string>>(new Set());
 const expandedLogIds = ref<Set<string>>(new Set());
@@ -257,6 +260,10 @@ function onInput(value: string | undefined): void {
               class="lab-sidecar-chat__markdown"
               v-html="formatContent(item.message)"
             />
+            <LabEcanSavingsChip
+              v-if="showEcanSavings && item.message.ecanSavings"
+              :savings="item.message.ecanSavings"
+            />
           </div>
         </div>
       </template>
@@ -301,6 +308,15 @@ function onInput(value: string | undefined): void {
           :label="showToolResults ? 'Hide tools' : 'Show tools'"
           :pt="{ root: { attrs: { id: generateUniqueId('lab-sidecar-show-tools') } } }"
           @click="toggleShowToolResults"
+        />
+        <Button
+          type="button"
+          size="small"
+          severity="secondary"
+          outlined
+          :label="showEcanSavings ? 'Hide ECAN' : 'Show ECAN'"
+          :pt="{ root: { attrs: { id: generateUniqueId('lab-sidecar-ecan-toggle') } } }"
+          @click="toggleShowEcanSavings"
         />
         <Button
           v-if="isAwaiting"

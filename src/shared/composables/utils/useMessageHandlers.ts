@@ -579,6 +579,13 @@ export function useMessageHandlers(
         }
       case SOCKET_EVENTS.CONTENT_DONE:
         {
+          const done = data as StreamingDone;
+          if (done.ecanSavings) {
+            _messagesRef[lastPlaceholderIndex].ecanSavings = done.ecanSavings;
+            if (_messagesRef[lastPlaceholderIndex].isComplete) {
+              break;
+            }
+          }
           _messagesRef[lastPlaceholderIndex].loading = false;
           _messagesRef[lastPlaceholderIndex].isPlaceholder = false;
           _messagesRef[lastPlaceholderIndex].isComplete = true;
