@@ -16,9 +16,9 @@ stages:
         displayName: Lab stack + Playwright smoke
         steps:
           - task: NodeTool@0
-            displayName: Use Node.js 20.x
+            displayName: Use Node.js 22.x
             inputs:
-              versionSpec: 20.x
+              versionSpec: 22.x
 
           - script: npm ci
             displayName: npm ci

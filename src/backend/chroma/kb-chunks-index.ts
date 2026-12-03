@@ -2,7 +2,7 @@ import type { LLMProvider } from '@/shared/types';
 import { KB_CHUNKS_COLLECTION_NAME } from '@/shared/rag/kb-chunks-constants';
 import { buildKbChunkIngestRecords } from '@/shared/rag/ingest-kb-chunks';
 import type { ScoredChunk } from '@/shared/rag/retrieve';
-import { chroma } from './chroma';
+import { getLabChromaCollection } from './lab-chroma-collections';
 import { embedTexts } from './provider-embed';
 
 type KbChunkMetadata = {
@@ -24,7 +24,7 @@ export class KbChunksIndex {
   }
 
   private async collection() {
-    return chroma.getCollection({ name: KB_CHUNKS_COLLECTION_NAME });
+    return getLabChromaCollection(KB_CHUNKS_COLLECTION_NAME);
   }
 
   /** Replace all chunks for one article slug (incremental publish hook). */

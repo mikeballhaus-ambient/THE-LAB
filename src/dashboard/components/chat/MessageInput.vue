@@ -16,10 +16,14 @@ import LabPersonaBadgeLabel from '@/shared/components/LabPersonaBadgeLabel.vue';
 import { useUniqueElementId } from '@/shared/composables/useUniqueElementId';
 import { chatComposerSelectPt, withFormControlRootId } from '@/shared/forms/form-control-pt';
 
+import { useLabEcanSavingsIndicators } from '@/shared/composables/useLabEcanSavingsIndicators';
+
 const { generateUniqueId } = useUniqueElementId();
 const streamingToggleInputId = generateUniqueId('lab-streaming-toggle');
+const ecanSavingsToggleInputId = generateUniqueId('lab-ecan-savings-toggle');
 const personaSelectId = generateUniqueId('lab-chat-persona-select');
 const personaSelectPt = withFormControlRootId(chatComposerSelectPt, personaSelectId);
+const { showEcanSavings } = useLabEcanSavingsIndicators();
 
 const props = defineProps<{
   activeSessionRef: ChatSessionRecord | null
@@ -163,6 +167,14 @@ watch(
               :input-id="streamingToggleInputId"
               aria-label="Enable streaming"
               @update:model-value="onStreamingToggleChange"
+            />
+          </div>
+          <div class="px-2 whitespace-nowrap py-1 rounded lab-chat-composer-chip">ECAN savings</div>
+          <div class="flex items-center justify-center lab-chat-streaming-toggle-wrap">
+            <ToggleSwitch
+              v-model="showEcanSavings"
+              :input-id="ecanSavingsToggleInputId"
+              aria-label="Show ECAN savings indicators"
             />
           </div>
         </div>

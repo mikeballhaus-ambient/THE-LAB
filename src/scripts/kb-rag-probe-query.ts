@@ -1,6 +1,6 @@
 import { databaseManager } from '@/backend/db/DatabaseManager';
 import { initChroma } from '@/backend/chroma/chroma-init';
-import { chroma } from '@/backend/chroma/chroma';
+import { getLabChromaCollection } from '@/backend/chroma/lab-chroma-collections';
 import { KB_CHUNKS_COLLECTION_NAME } from '@/shared/rag/kb-chunks-constants';
 import { resolveUserEmbedProviderAdapter } from '@/backend/chroma/kb-rag-embed-provider';
 import { embedTexts } from '@/backend/chroma/provider-embed';
@@ -13,7 +13,7 @@ async function main(): Promise<void> {
   await databaseManager.initialize();
   await initChroma();
 
-  const col = await chroma.getCollection({ name: KB_CHUNKS_COLLECTION_NAME });
+  const col = await getLabChromaCollection(KB_CHUNKS_COLLECTION_NAME);
   console.log('collection count:', await col.count());
   console.log('collection metadata:', await col.metadata);
 

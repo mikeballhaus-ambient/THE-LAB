@@ -23,6 +23,9 @@ const stateFile = path.join(stateDir, 'state.json');
 const BACKEND_URL = 'http://127.0.0.1:3000';
 const VITE_URL = 'http://127.0.0.1:5173/';
 const CHROMA_HEARTBEAT = 'http://127.0.0.1:8000/api/v2/heartbeat';
+const CHROMA_COLLECTIONS =
+  'http://127.0.0.1:8000/api/v2/tenants/default_tenant/databases/default_database/collections';
+
 interface LabStackState {
   pids: {
     chroma?: number;
@@ -227,6 +230,84 @@ async function waitForChromaReady(timeoutMs = 120_000): Promise<boolean> {
   return waitForHttp(CHROMA_HEARTBEAT, 'Chroma', timeoutMs);
 }
 
+/**
+ * Heartbeat alone is not enough: a stale Chroma on :8000 can answer /heartbeat while
+ * collection APIs fail with KeyError('_type') (client/server or legacy config mismatch).
+ */
+async function probeChromaCollectionsApi(): Promise<{ ok: boolean; detail: string }> {
+  try {
+    const res = await fetch(CHROMA_COLLECTIONS, { signal: AbortSignal.timeout(5000) });
+    const body = await res.text();
+    if (!res.ok) {
+      return { ok: false, detail: `HTTP ${res.status}: ${body.slice(0, 240)}` };
+    }
+    if (/KeyError.*_type/.test(body) || body.includes("KeyError('_type')")) {
+      return { ok: false, detail: body.slice(0, 240) };
+    }
+    return { ok: true, detail: 'collections OK' };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    return { ok: false, detail: message };
+  }
+}
+
+async function ensureCompatibleChroma(opts: {
+  detach: boolean;
+  state: LabStackState;
+}): Promise<boolean> {
+  const alreadyReady = await waitForChromaReady(3_000);
+  if (alreadyReady) {
+    const probe = await probeChromaCollectionsApi();
+    if (probe.ok) {
+      log('info', 'Chroma already running on 127.0.0.1:8000 — reusing it (skip second spawn).');
+      return true;
+    }
+    log(
+      'warn',
+      `Chroma on :8000 failed collections probe (${probe.detail}) — stopping listener and respawning…`,
+    );
+    await killLabDevPort(8000);
+    await sleep(500);
+  } else {
+    const busy8000 = await getListeningPidsOnPort(8000, (level, msg) => log(level, msg), {
+      allowProtected: true,
+    });
+    if (busy8000.length > 0) {
+      log(
+        'warn',
+        'Port 8000 is in use but Chroma heartbeat failed — stopping listener and respawning Chroma…',
+      );
+      await killLabDevPort(8000);
+      await sleep(500);
+    }
+  }
+
+  const chromaBin = resolveChromaBin();
+  if (!assertChromaBinUsable(chromaBin)) {
+    return false;
+  }
+  if (chromaBin !== 'chroma') {
+    log('info', `Using Chroma: ${chromaBin}`);
+  }
+  opts.state.pids.chroma = spawnChromaProcess(opts.detach);
+
+  const ready = await waitForChromaReady();
+  if (!ready) {
+    return false;
+  }
+
+  const probe = await probeChromaCollectionsApi();
+  if (!probe.ok) {
+    log(
+      'error',
+      `Chroma collections probe failed after spawn (${probe.detail}). ` +
+        `Upgrade Python chromadb: pip install -U "chromadb>=1.5.2"`,
+    );
+    return false;
+  }
+  return true;
+}
+
 function spawnBackend(detach: boolean): number | undefined {
   const tsxCli = repoNodeModule('tsx/dist/cli.mjs');
   const child = spawnLabService(process.execPath, [tsxCli, 'src/backend-entry.ts'], detach, {
@@ -300,40 +381,13 @@ async function startStack(argv: string[]): Promise<number> {
   };
 
   log('info', 'Starting Chroma…');
-  const chromaAlreadyRunning = await waitForChromaReady(3_000);
-  let chromaReady = chromaAlreadyRunning;
-
-  if (chromaAlreadyRunning) {
-    log('info', 'Chroma already running on 127.0.0.1:8000 — reusing it (skip second spawn).');
-  } else {
-    const busy8000 = await getListeningPidsOnPort(8000, (level, msg) => log(level, msg), {
-      allowProtected: true,
-    });
-    if (busy8000.length > 0) {
-      log(
-        'warn',
-        'Port 8000 is in use but Chroma heartbeat failed — stopping listener and respawning Chroma…',
-      );
-      await killLabDevPort(8000);
-      await sleep(500);
-    }
-
-    const chromaBin = resolveChromaBin();
-    if (!assertChromaBinUsable(chromaBin)) {
-      return 1;
-    }
-    if (chromaBin !== 'chroma') {
-      log('info', `Using Chroma: ${chromaBin}`);
-    }
-    state.pids.chroma = spawnChromaProcess(opts.detach);
-
-    chromaReady = await waitForChromaReady();
-  }
+  const chromaReady = await ensureCompatibleChroma({ detach: opts.detach, state });
 
   if (!chromaReady) {
     log(
       'error',
-      'Chroma did not respond. On Windows x64 use Python Chroma (not npm): set THE_LAB_CHROMA_BIN to your chroma.exe path, then retry.',
+      'Chroma did not become ready. On Windows x64 use Python Chroma (not npm): set THE_LAB_CHROMA_BIN, ' +
+        'run pip install -U "chromadb>=1.5.2", then retry.',
     );
     await stopStack();
     return 1;

@@ -222,6 +222,21 @@ ${result.output}`
         canAgentExecute = false
       }
 
+      if (canToolRun) {
+        const { auditPersonaToolCallForEcan } = await import('../ecan/p4-persona-audit');
+        const ecanAudit = auditPersonaToolCallForEcan({
+          toolId,
+          personaAllowsTool: allowedTools.includes(toolId),
+        });
+        if (!ecanAudit.ok) {
+          const errorMsg = `ECAN P4 blocked tool "${toolId}": ${ecanAudit.reason}`;
+          (await VSCodeLogger.getInstance()).error(`[MCP-UTILS]: ${errorMsg}`);
+          await memory.addTurn({ userId, sessionId, role: 'assistant', content: errorMsg });
+          canToolRun = false;
+          canAgentExecute = false;
+        }
+      }
+
       const { isToolAllowedForLabSidecarSession } = await import('./lab-sidecar-tool-profile-session');
       if (canToolRun && !isToolAllowedForLabSidecarSession(sessionId, toolId)) {
         const errorMsg = `Tool "${toolId}" is not available in the current Lab Sidecar profile (use Open Laboratory for full repo tools).`;
@@ -308,10 +323,22 @@ ${result.output}`
             toolResult.content ?? '',
             isDeveloperMode,
           );
-          const truncatedContent =
+          let truncatedContent =
             toolId === 'ui_automation_discover_elements'
               ? truncateUiAutomationDiscoveryContent(agentFacingContent)
               : truncateToolResultContent(agentFacingContent);
+          try {
+            const { maybeOffloadToolResultForEcan } = await import('../ecan/tool-offload');
+            truncatedContent = maybeOffloadToolResultForEcan({
+              sessionId,
+              toolCallId: String(toolCall.id ?? operationId),
+              toolName: toolId,
+              ok: Boolean(toolResult.success),
+              content: truncatedContent,
+            });
+          } catch {
+            // ECAN offload is best-effort
+          }
           toolResult = {
             ...toolResult,
             content: truncatedContent,

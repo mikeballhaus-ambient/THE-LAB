@@ -36,6 +36,8 @@ export interface SessionRecord {
   labGameSidecarAutoOpen?: boolean;
   /** Vs–Lab Assistant: disable LLM game banter in Sidecar (default false). */
   labGameBanterDisabled?: boolean;
+  /** Show ECAN savings-vs-baseline chips in Laboratory / Sidecar chat (default true). */
+  labEcanSavingsIndicatorsVisible?: boolean;
   /** One-time toast after first auto-open has been shown. */
   labGameSidecarAutoOpenHintShown?: boolean;
   /** Split ↔ and Form designer gutter % only */

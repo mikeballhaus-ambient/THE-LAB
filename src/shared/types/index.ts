@@ -3,6 +3,7 @@ export * from './mcp-servers';
 export * from './mcp-stdio-access';
 export * from "./auth/index";
 export * from "./chat";
+export * from "./lab-ecan-savings";
 export * from "./llm-provider";
 export * from "./mcp-tools";
 export * from "./persona";

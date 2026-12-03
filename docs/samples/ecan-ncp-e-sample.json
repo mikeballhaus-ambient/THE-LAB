@@ -1,0 +1,47 @@
+{
+  "framework": "ECAN",
+  "specVersion": "1.2",
+  "host": "THE-LAB",
+  "method": "char÷4 token proxy; no second live LLM call",
+  "generatedAt": "2026-12-03T05:20:56.528Z",
+  "epsilonGrossPercent": 85.3,
+  "totals": {
+    "baselinePromptTokens": 5906,
+    "ecanPromptTokens": 870
+  },
+  "qualityFloor": {
+    "minTurns": 3,
+    "requirePositiveSavingsOnLabeled": [
+      "owm-projection",
+      "tool-offload"
+    ],
+    "passed": true,
+    "failures": []
+  },
+  "turns": [
+    {
+      "turnIndex": 0,
+      "label": "cold-start",
+      "baselinePromptTokens": 11,
+      "ecanPromptTokens": 11,
+      "savingsPercent": 0,
+      "notes": "No OWM history yet; baseline ≈ ECAN"
+    },
+    {
+      "turnIndex": 1,
+      "label": "owm-projection",
+      "baselinePromptTokens": 2095,
+      "ecanPromptTokens": 39,
+      "savingsPercent": 98.1,
+      "notes": "Full-history counterfactual vs OWM projection + latest user"
+    },
+    {
+      "turnIndex": 2,
+      "label": "tool-offload",
+      "baselinePromptTokens": 3800,
+      "ecanPromptTokens": 820,
+      "savingsPercent": 78.4,
+      "notes": "Fat tool body counterfactual vs hybrid pointer message"
+    }
+  ]
+}

@@ -8,7 +8,7 @@ Step-by-step guide for a new developer or operator bringing up THE-LAB locally. 
 
 | Requirement | Notes |
 |-------------|--------|
-| **Node.js 20+** | Matches Azure CI (`ubuntu-24.04`, Node 20.x). |
+| **Node.js 22+** | Matches Azure CI (`ubuntu-24.04`, Node 22.x) and `@ecan-framework/*` engines. |
 | **npm** | Use `npm ci` in the repo root (lockfile required). |
 | **Git** | Clone the repository. |
 | **ChromaDB server** | Conversation memory; started automatically by `npm run dev` / `lab:start`. On **Windows x64**, set `THE_LAB_CHROMA_BIN` to Python’s `chroma.exe` — see [.env.example](../../.env.example) and [lab stack](../operations/lab-stack.md). |
@@ -143,6 +143,7 @@ npm run test:smoke
 | Architecture & agents | [AGENTS.md](../../AGENTS.md), [CLAUDE.md](../../CLAUDE.md) |
 | Production / operator | [operator runbook](../operations/operator-runbook.md), [deploy checklist](../operations/production-deploy-checklist.md) |
 | Lab messaging | [lab messaging](../platform/lab-messaging.md) |
+| ECAN reference (opt-in) | [ecan mapping](../platform/ecan-mapping.md) · [replication](../platform/ecan-replication.md) |
 | Apps (generate, ports) | Root README, `npm run generate:app` |
 
 ---

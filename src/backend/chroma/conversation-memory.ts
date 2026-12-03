@@ -1,5 +1,5 @@
 import { ChatMessage, ChatRole, LLMProvider, MCPToolCall, SummarizedContext } from '../../shared/types';
-import { chroma } from './chroma';
+import { getLabChromaCollection } from './lab-chroma-collections';
 import { embedTexts } from './provider-embed';
 import { VSCodeLogger } from '../utils/logger';
 import { ProviderService } from '../ai/provider-service';
@@ -34,7 +34,7 @@ export class ConversationMemory {
     return `${sessionId}:${ts}:${role}`;
   }
   private async collection() {
-    return chroma.getCollection({ name: 'chat-memory' });
+    return getLabChromaCollection('chat-memory');
   }
   private pendingForSession(sessionId: string): BufferedTurn[] {
     return [...this.pendingTurns.values()].filter((t) => t.sessionId === sessionId);

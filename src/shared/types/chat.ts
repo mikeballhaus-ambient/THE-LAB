@@ -93,6 +93,8 @@ export type UIChatMessage = ChatMessage & {
     isResult: boolean
   }
   followupData?: FollowupParams;   // NEW: Followup tool data for Phase 6
+  /** ECAN token-savings chip payload (Laboratory / Sidecar). */
+  ecanSavings?: import('./lab-ecan-savings').LabEcanSavingsPayload
 }
 
 export interface ExtendedFile {

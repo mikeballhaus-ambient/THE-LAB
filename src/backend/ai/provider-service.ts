@@ -296,13 +296,20 @@ export class ProviderService {
 
       fullMessages.push(...messages)
 
+      const { projectConversationalMessagesForEcan } = await import('../ecan/project-messages');
+      const projectedMessages = projectConversationalMessagesForEcan({
+        sessionId,
+        chatId: String(chatId),
+        messages: fullMessages,
+      });
+
       await ChatOrchestrator.runInitialTurn(this.buildChatOrchestratorDeps(providers.chatProvider, templateManager), {
           userId,
           sessionId,
           persona,
           personaConfig,
           sysMsg,
-          fullMessages,
+          fullMessages: projectedMessages,
           files,
           chatId,
           isStreaming: true,
@@ -382,13 +389,20 @@ export class ProviderService {
 
       fullMessages.push(...messages)
 
+      const { projectConversationalMessagesForEcan } = await import('../ecan/project-messages');
+      const projectedMessages = projectConversationalMessagesForEcan({
+        sessionId,
+        chatId: String(chatId),
+        messages: fullMessages,
+      });
+
       await ChatOrchestrator.runInitialTurn(this.buildChatOrchestratorDeps(providers.chatProvider, templateManager), {
           userId,
           sessionId,
           persona,
           personaConfig,
           sysMsg,
-          fullMessages,
+          fullMessages: projectedMessages,
           files,
           chatId,
           isStreaming: false,
