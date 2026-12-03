@@ -72,9 +72,9 @@ Both use the **same Dexie chat sessions** (switch tabs in the Sidecar; create/de
 
 Terminology: [docs/platform/lab-shell-terminology.md](docs/platform/lab-shell-terminology.md) · Sidecar guide: [docs/platform/lab-sidecar.md](docs/platform/lab-sidecar.md) (replaces the old chat preview peek)
 
-### ECAN reference (optional)
+### ECAN reference
 
-THE-LAB is a **second official ECAN reference** (after Big Brain): Laboratory + Sidecar can use `@ecan-framework/core` + `@ecan-framework/node` for OWM projection, tool-result offload, and light P4 composed with persona MCP allowlists. Default **off** (`LAB_ECAN_REFERENCE=0`). Mapping and NCP-E sample: [ecan-mapping.md](docs/platform/ecan-mapping.md) · [ecan-replication.md](docs/platform/ecan-replication.md).
+THE-LAB is a **first-class open ECAN reference implementation** (alongside **[Big Brain](https://github.com/mikeballhaus-ambient/big-brain)**): Laboratory + Sidecar use [`@ecan-framework/core`](https://www.npmjs.com/package/@ecan-framework/core) + [`@ecan-framework/node`](https://www.npmjs.com/package/@ecan-framework/node) for OWM projection, tool-result offload, and light P4 composed with persona MCP allowlists. Spec / DOI: [10.5281/zenodo.24703888](https://doi.org/10.5281/zenodo.24703888). Default **on** (opt out with `LAB_ECAN_REFERENCE=0`). Mapping and NCP-E sample: [ecan-mapping.md](docs/platform/ecan-mapping.md) · [ecan-replication.md](docs/platform/ecan-replication.md).
 
 ### Platform apps, catalog apps & integration
 

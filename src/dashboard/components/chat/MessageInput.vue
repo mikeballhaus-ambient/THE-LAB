@@ -158,10 +158,10 @@ watch(
         </div>
       </div>
 
-      <div class="flex flex-col justify-between gap-2 h-full lab-chat-composer-panel px-4 py-2 rounded-lg">
-        <div class="flex flex-col justify-between h-full gap-1 text-xs">
-          <div class="px-2 whitespace-nowrap py-1 rounded lab-chat-composer-chip">Enable Streaming</div>
-          <div class="flex items-center justify-center lab-chat-streaming-toggle-wrap">
+      <div class="flex h-full shrink-0 items-stretch gap-3 lab-chat-composer-panel rounded-lg px-3 py-2">
+        <div class="flex min-w-0 flex-col items-center justify-center gap-1.5 text-xs">
+          <div class="rounded lab-chat-composer-chip px-2 py-1 whitespace-nowrap">Streaming</div>
+          <div class="lab-chat-streaming-toggle-wrap flex items-center justify-center">
             <ToggleSwitch
               v-model="isStreaming"
               :input-id="streamingToggleInputId"
@@ -169,8 +169,14 @@ watch(
               @update:model-value="onStreamingToggleChange"
             />
           </div>
-          <div class="px-2 whitespace-nowrap py-1 rounded lab-chat-composer-chip">ECAN savings</div>
-          <div class="flex items-center justify-center lab-chat-streaming-toggle-wrap">
+        </div>
+        <div
+          class="w-px self-stretch bg-lab-general-border/60"
+          aria-hidden="true"
+        />
+        <div class="flex min-w-0 flex-col items-center justify-center gap-1.5 text-xs">
+          <div class="rounded lab-chat-composer-chip px-2 py-1 whitespace-nowrap">ECAN</div>
+          <div class="lab-chat-streaming-toggle-wrap flex items-center justify-center">
             <ToggleSwitch
               v-model="showEcanSavings"
               :input-id="ecanSavingsToggleInputId"

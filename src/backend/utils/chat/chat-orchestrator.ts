@@ -23,7 +23,6 @@ import {
 } from './model-turn-recovery';
 import type { LabChatRequestExtras } from '@/shared/game-platform/lab-assistant-banter/lab-game-banter-chat-request';
 import { SOCKET_EVENTS } from '@/shared/types';
-import type { StreamingDone } from '@/shared/types';
 
 async function emitLabEcanTurnComplete(
   deps: ChatOrchestratorDeps,
@@ -37,12 +36,21 @@ async function emitLabEcanTurnComplete(
       sessionId,
       assistantPublicText,
     });
-    if (!ecanSavings) return;
-    await chatUtils.dispatchUIResponse(deps.io, SOCKET_EVENTS.CONTENT_DONE, {
+    if (!ecanSavings) {
+      console.warn(
+        `[ECAN] finalize returned no savings (flag off, no turn, or bootstrap failed) session=${sessionId}`,
+      );
+      return;
+    }
+    console.info(
+      `[ECAN] emit ecan-savings session=${sessionId} chatId=${chatId} label=${ecanSavings.label}`,
+    );
+    // Dedicated event — do not piggyback CONTENT_DONE (races stream completion / chatId lookup).
+    await chatUtils.dispatchUIResponse(deps.io, SOCKET_EVENTS.ECAN_SAVINGS, {
       sessionId,
       chatId,
       ecanSavings,
-    } as StreamingDone);
+    });
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     (await VSCodeLogger.getInstance()).warn(
@@ -188,7 +196,16 @@ export class ChatOrchestrator {
           streamResponse.latestChunk,
           params.isDeveloperMode,
         );
+        // Tool continuation emits ECAN via continueProviderTurn when the turn finishes.
+        return;
       }
+
+      await emitLabEcanTurnComplete(
+        deps,
+        params.sessionId,
+        String(params.chatId),
+        streamResponse.contentBuffer,
+      );
       return;
     }
 
@@ -250,6 +267,8 @@ export class ChatOrchestrator {
         chatResponse.agentResponse,
         params.isDeveloperMode,
       );
+      // Tool continuation emits ECAN via continueProviderTurn when the turn finishes.
+      return;
     }
     if (
       chatResponse.agentResponse.message &&
@@ -263,6 +282,12 @@ export class ChatOrchestrator {
         content: chatResponse.agentResponse.message,
       });
     }
+    await emitLabEcanTurnComplete(
+      deps,
+      params.sessionId,
+      String(params.chatId),
+      chatResponse.agentResponse.message,
+    );
   }
 
   static async continueProviderTurn(

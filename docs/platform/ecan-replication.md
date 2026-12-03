@@ -4,7 +4,7 @@ Companion to [ecan-mapping.md](./ecan-mapping.md). Proves **token-proxy** saving
 
 ## Method
 
-1. Enable reference mode: `LAB_ECAN_REFERENCE=1` (Node ≥22).
+1. Reference mode is **on by default** (Node ≥22). Opt out with `LAB_ECAN_REFERENCE=0`.
 2. Conversational turns use OWM projection + hybrid tool offload (`src/backend/ecan/`).
 3. Counterfactual baseline tokens = char÷4 over full history / fat tool bodies (logged sizes), not a second provider call.
 4. Scripted battery (no provider required):

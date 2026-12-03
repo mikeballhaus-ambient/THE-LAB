@@ -18,7 +18,6 @@ import { useLabEcanSavingsIndicators } from '@/shared/composables/useLabEcanSavi
 
 const { showEcanSavings } = useLabEcanSavingsIndicators();
 
-
 const props = defineProps<{
   activeMessages: UIChatMessage[];
   activeSessionRef: ChatSessionRecord | null;
@@ -340,12 +339,13 @@ watch(() => props.focusedAssistant, async (newVal, oldVal) => {
                     class="assistant-message max-h-[400px]! overflow-y-auto text-[13px]! text-lab-chat-assistant scrollbar-thin lab-chat-scrollbar"
                     v-html="agentMessageFormatter(message.contentBuffer || message.content)"
                   />
-                  <LabEcanSavingsChip
-                    v-if="showEcanSavings && message.ecanSavings"
-                    :savings="message.ecanSavings"
-                  />
                 </template>
               </div>
+              <LabEcanSavingsChip
+                v-if="message.role === 'assistant' && showEcanSavings && message.ecanSavings"
+                class="ml-1"
+                :savings="message.ecanSavings"
+              />
             </div>
           </div>
           </template>

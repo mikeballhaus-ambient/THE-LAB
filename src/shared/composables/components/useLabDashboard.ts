@@ -277,7 +277,7 @@ export function useLabDashboard(
   );
   const { fetchModelsRequestHandler, fetchModelsResponseHandler, providerConfigUpdateHandlder, testProviderResultsUpdateHandlder, handleProviderSave, handleProviderTest } = useProviderHandlers(availableChatModels, availableEmbedModels, llmProviderConfig, socketConnection as Ref<Socket | null>);
   const { deleteSessionWrapper, handlePersonaSwitched, handleNewSessionRequest, handleResponsePersona, deleteSelectedSessions, clearAllSessions, toggleSessionSelection } = useSessionHandlers(currentSystemInstructions, agentInteractionStatus, createNewSession, switchToSession, saveMessage, setContextUsed, updateSession, deleteSession, deleteSessionMessages, getActiveSessions, deleteCurrentSession, selectedSessions, socketConnection as Ref<Socket | null>);
-  const { sendMessage, sendGameBanter, tokenProgressHandler, connectErrorHandler, responseHandler, toolCallAgentMessageHandler, firstMessageReceivedHandler, firstMessageEditedHandler, toolCallBeforeHandler, toolCallAfterHandler, unifiedStreamingHandler } = useMessageHandlers(activeSessionRef, messagesRef, socketConnection as Ref<Socket | null>, setContextUsed, updateMessages, bumpMessagesRef, saveMessage, agentInteractionStatus, insertBeforePlaceholder, waitForPendingMessageInserts, focusAssistant, getStreamingEnabled, updateSession, sessionsRef, inputMessage, sidecarInputMessage, focusedAssistant, getDeveloperMode, user, () => labWorkspaceContextApi)
+  const { sendMessage, sendGameBanter, tokenProgressHandler, connectErrorHandler, responseHandler, toolCallAgentMessageHandler, firstMessageReceivedHandler, firstMessageEditedHandler, toolCallBeforeHandler, toolCallAfterHandler, unifiedStreamingHandler, ecanSavingsHandler } = useMessageHandlers(activeSessionRef, messagesRef, socketConnection as Ref<Socket | null>, setContextUsed, updateMessages, bumpMessagesRef, saveMessage, agentInteractionStatus, insertBeforePlaceholder, waitForPendingMessageInserts, focusAssistant, getStreamingEnabled, updateSession, sessionsRef, inputMessage, sidecarInputMessage, focusedAssistant, getDeveloperMode, user, () => labWorkspaceContextApi)
 
   async function finalizeLabGameSidecarSessionForMatch(
     sessionId: string,
@@ -824,6 +824,7 @@ export function useLabDashboard(
     requestStop,
     deleteSessionWrapper,
     unifiedStreamingHandler,
+    ecanSavingsHandler,
     followupRequestReceived,
     followupRequestSubmittedHandler,
     uiAutomationDiscoveryReceived,
