@@ -12,7 +12,7 @@ THE-LAB is a **portfolio / self-host playground**, not a vendor SLA product.
 ## Reporting a vulnerability
 
 1. **Do not** open a public GitHub issue for exploitable security bugs.
-2. Email **[ambienttechnologygroup@gmail.com](mailto:ambienttechnologygroup@gmail.com)** with:
+2. Email **[contact@ambienttechnologygroup.com](mailto:contact@ambienttechnologygroup.com)** with:
    - Description and impact
    - Steps to reproduce (or proof of concept)
    - THE-LAB version or commit hash
