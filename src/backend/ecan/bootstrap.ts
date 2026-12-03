@@ -24,7 +24,7 @@ export function bootstrapLabEcanSqlite(): void {
   ensureEcanTurnMetricsSchema();
   bootstrapped = true;
   if (isLabEcanReferenceEnabled()) {
-    console.log('[ECAN] Reference mode enabled (LAB_ECAN_REFERENCE=1) — OWM/metrics on main DB');
+    console.log('[ECAN] Reference mode enabled (default on; set LAB_ECAN_REFERENCE=0 to opt out) — OWM/metrics on main DB');
   }
 }
 

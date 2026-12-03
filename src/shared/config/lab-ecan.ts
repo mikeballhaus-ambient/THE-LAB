@@ -1,10 +1,19 @@
 /**
  * ECAN (Externalized Cognition Attention Network) feature flag for THE-LAB.
- * Default OFF — zero behavior change until LAB_ECAN_REFERENCE=1.
+ * Default ON — Laboratory + Sidecar use OWM/metrics unless explicitly opted out.
+ * Opt out: LAB_ECAN_REFERENCE=0 (or false / off / no).
  */
 
+function parseEnvFlag(raw: string | undefined, defaultEnabled: boolean): boolean {
+  if (raw == null || raw.trim() === '') return defaultEnabled;
+  const v = raw.trim().toLowerCase();
+  if (v === '0' || v === 'false' || v === 'off' || v === 'no') return false;
+  if (v === '1' || v === 'true' || v === 'on' || v === 'yes') return true;
+  return defaultEnabled;
+}
+
 export function isLabEcanReferenceEnabled(): boolean {
-  return process.env.LAB_ECAN_REFERENCE === '1';
+  return parseEnvFlag(process.env.LAB_ECAN_REFERENCE, true);
 }
 
 /** Assurance profile for light P4; persona allowlists remain source of truth. */

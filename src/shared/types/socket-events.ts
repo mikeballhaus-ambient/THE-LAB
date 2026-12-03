@@ -303,8 +303,15 @@ export interface StreamingDone {
   sessionId: string,
   chatId: string,
   contextUsed?: number
-  /** ECAN savings vs counterfactual baseline (Laboratory / Sidecar when LAB_ECAN_REFERENCE=1). */
+  /** ECAN savings vs counterfactual baseline (Laboratory / Sidecar when ECAN reference is on). */
   ecanSavings?: import('./lab-ecan-savings').LabEcanSavingsPayload
+}
+
+/** Dedicated ECAN savings indicator payload (Laboratory / Sidecar). */
+export interface LabEcanSavingsEventData {
+  sessionId: string
+  chatId: string
+  ecanSavings: import('./lab-ecan-savings').LabEcanSavingsPayload
 }
 
 // Followup Tool Event Data - Phase 6
@@ -440,6 +447,8 @@ export const SOCKET_EVENTS = {
   REASONING_DONE: 'reasoning-done',
   CONTENT_DELTA: 'content-delta',
   CONTENT_DONE: 'content-done',
+  /** ECAN prompt-savings chip (Laboratory / Sidecar when ECAN reference is on). */
+  ECAN_SAVINGS: 'ecan-savings',
   UI_AUTOMATION_DISCOVER_REQUEST: 'ui-automation-discover-request',
   UI_AUTOMATION_DISCOVER_RESPONSE: 'ui-automation-discover-response',
   UI_AUTOMATION_ACTION_REQUEST: 'ui-automation-action-request',

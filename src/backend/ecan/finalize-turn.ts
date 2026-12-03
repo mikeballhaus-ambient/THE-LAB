@@ -65,7 +65,11 @@ export function finalizeLabEcanTurn(input: {
       ncpBenchArm: 'ecan',
     });
 
-    return buildLabEcanSavingsPayload(turn, turnIndex);
+    const payload = buildLabEcanSavingsPayload(turn, turnIndex);
+    console.log(
+      `[ECAN] turn finalize session=${input.sessionId} label=${payload.label} ecan=${payload.estimatedPromptTokens} baseline=${payload.counterfactualPromptTokens}`,
+    );
+    return payload;
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     console.warn(`[ECAN] finalize turn failed (ignored): ${message}`);

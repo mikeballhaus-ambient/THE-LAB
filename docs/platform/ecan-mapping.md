@@ -1,8 +1,8 @@
-# ECAN mapping — THE-LAB (second official reference)
+# ECAN mapping — THE-LAB (first-class reference)
 
-THE-LAB bolts on **`@ecan-framework/core`** + **`@ecan-framework/node`** `^0.1.0` for the **Laboratory + Lab Sidecar** conversational path. Games / structural tools / banter stay out of ECAN.
+THE-LAB is a **first-class open ECAN reference** (with [Big Brain](https://github.com/mikeballhaus-ambient/big-brain)). It bolts on **`@ecan-framework/core`** + **`@ecan-framework/node`** `^0.1.0` for the **Laboratory + Lab Sidecar** conversational path. Games / structural tools / banter stay out of ECAN.
 
-Flag: **`LAB_ECAN_REFERENCE`** (default **`0`** / unset = off). When off, chat behavior is unchanged.
+Flag: **`LAB_ECAN_REFERENCE`** (default **on** when unset; set **`0`** / `false` / `off` to opt out). When off, chat behavior is unchanged.
 
 ## Agent families
 

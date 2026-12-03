@@ -1,6 +1,6 @@
 import { Ref } from "vue";
 import { Socket } from 'socket.io-client';
-import { SOCKET_EVENTS, UIChatMessage, TokenProgressEvent, ChatResponseData, ToolCallAgentMesssage, FirstMessageReceivedEventData, FirstMessageEditedEventData, ToolCallEventData, ToolResultEventData, StreamingDelta, StreamingDone, SendChatMesssageData, AgentInteractionStatus, ChatSessionRecord, User } from '../../../shared/types';
+import { SOCKET_EVENTS, UIChatMessage, TokenProgressEvent, ChatResponseData, ToolCallAgentMesssage, FirstMessageReceivedEventData, FirstMessageEditedEventData, ToolCallEventData, ToolResultEventData, StreamingDelta, StreamingDone, LabEcanSavingsEventData, SendChatMesssageData, AgentInteractionStatus, ChatSessionRecord, User } from '../../../shared/types';
 import { toLabSidecarChatContext } from '@/shared/types/lab-sidecar-view-context';
 import type { LabWorkspaceContextApi } from '@/shared/composables/useLabWorkspaceContext';
 
@@ -524,7 +524,31 @@ export function useMessageHandlers(
     await updateMessages(sessionId);
   };
 
+  /** Serialize streaming UI updates per session so CONTENT_DONE + ECAN savings cannot race Dexie persist. */
+  const streamingHandlerChains = new Map<string, Promise<void>>();
+
   const unifiedStreamingHandler = async (
+    data: StreamingDelta | StreamingDone,
+    eventType: string
+  ) => {
+    if (!data.sessionId) return;
+    const sessionId = data.sessionId;
+    const prev = streamingHandlerChains.get(sessionId) ?? Promise.resolve();
+    const run = prev
+      .catch(() => undefined)
+      .then(() => applyUnifiedStreamingHandler(data, eventType));
+    streamingHandlerChains.set(
+      sessionId,
+      run.finally(() => {
+        if (streamingHandlerChains.get(sessionId) === run) {
+          streamingHandlerChains.delete(sessionId);
+        }
+      }),
+    );
+    await run;
+  };
+
+  const applyUnifiedStreamingHandler = async (
     data: StreamingDelta | StreamingDone,
     eventType: string
   ) => {
@@ -580,22 +604,28 @@ export function useMessageHandlers(
       case SOCKET_EVENTS.CONTENT_DONE:
         {
           const done = data as StreamingDone;
+          const current = _messagesRef[lastPlaceholderIndex];
           if (done.ecanSavings) {
-            _messagesRef[lastPlaceholderIndex].ecanSavings = done.ecanSavings;
-            if (_messagesRef[lastPlaceholderIndex].isComplete) {
+            // New object so Vue always sees ecanSavings (in-place add can be missed).
+            _messagesRef[lastPlaceholderIndex] = {
+              ...current,
+              ecanSavings: done.ecanSavings,
+            };
+            if (current.isComplete) {
               break;
             }
           }
-          _messagesRef[lastPlaceholderIndex].loading = false;
-          _messagesRef[lastPlaceholderIndex].isPlaceholder = false;
-          _messagesRef[lastPlaceholderIndex].isComplete = true;
+          const target = _messagesRef[lastPlaceholderIndex];
+          target.loading = false;
+          target.isPlaceholder = false;
+          target.isComplete = true;
           const visibleText =
-            (_messagesRef[lastPlaceholderIndex].contentBuffer as string | undefined) ??
-            (_messagesRef[lastPlaceholderIndex].content as string | undefined) ??
+            (target.contentBuffer as string | undefined) ??
+            (target.content as string | undefined) ??
             '';
           const strippedContent = stripLeakedNativeToolCallsFromText(visibleText);
-          _messagesRef[lastPlaceholderIndex].content = strippedContent;
-          delete _messagesRef[lastPlaceholderIndex].contentBuffer;
+          target.content = strippedContent;
+          delete target.contentBuffer;
           const leakedPending = extractLeakedToolCallsFromText(visibleText).extracted;
           if (!leakedPending) {
             void finishChatTurnAwaiting(data.sessionId);
@@ -627,6 +657,38 @@ export function useMessageHandlers(
     } else {
       scheduleStreamingPersist(data.sessionId);
     }
+  };
+
+  const ecanSavingsHandler = async (data: LabEcanSavingsEventData) => {
+    if (!data?.sessionId || !data.ecanSavings) return;
+
+    const messagesRefLocal = messagesRef();
+    const sessionsRefLocal = sessionsRef();
+    if (!messagesRefLocal || !sessionsRefLocal) return;
+
+    const session = sessionsRefLocal.find((s) => s.sessionId === data.sessionId);
+    if (!session) return;
+
+    const list = messagesRefLocal.get(session.sessionId);
+    if (!list || list.length === 0) return;
+
+    let targetIndex = -1;
+    if (data.chatId) {
+      targetIndex = list.findLastIndex(
+        (msg) => msg.role === 'assistant' && msg.chatId === data.chatId,
+      );
+    }
+    if (targetIndex < 0) {
+      targetIndex = list.findLastIndex((msg) => msg.role === 'assistant');
+    }
+    if (targetIndex < 0) return;
+
+    list[targetIndex] = {
+      ...list[targetIndex],
+      ecanSavings: data.ecanSavings,
+    };
+    bumpMessagesRef(data.sessionId);
+    await updateMessages(data.sessionId);
   };
 
   const enableChatLoading = async (chatId: string, sessionId: string) => {
@@ -665,6 +727,7 @@ export function useMessageHandlers(
     firstMessageEditedHandler,
     toolCallBeforeHandler,
     toolCallAfterHandler,
-    unifiedStreamingHandler
+    unifiedStreamingHandler,
+    ecanSavingsHandler,
   };
 }

@@ -2,10 +2,15 @@ import type { FastifyInstance } from 'fastify';
 import { databaseManager } from '../db/DatabaseManager';
 import { getChromaMemoryHealth } from '../chroma/conversation-memory';
 import { getModelTurnRecoveryMetrics } from '@/shared/config/lab-model-turn-recovery-metrics';
+import { isLabEcanReferenceEnabled } from '@/shared/config/lab-ecan';
 
 export function registerPlatformReadinessRoutes(server: FastifyInstance): void {
   server.get('/health', async (_request, reply) => {
-    return reply.send({ status: 'ok', service: 'the-lab-backend' });
+    return reply.send({
+      status: 'ok',
+      service: 'the-lab-backend',
+      ecanReferenceEnabled: isLabEcanReferenceEnabled(),
+    });
   });
 
   server.get('/ready', async (_request, reply) => {

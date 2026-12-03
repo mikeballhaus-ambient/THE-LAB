@@ -101,5 +101,9 @@ export function projectConversationalMessagesForEcan(input: {
     lastUserMessage: lastUser,
   });
 
+  console.log(
+    `[ECAN] projected session=${input.sessionId} baseline~${baselinePromptTokens} ecan~${ecanPromptTokens}`,
+  );
+
   return projected;
 }

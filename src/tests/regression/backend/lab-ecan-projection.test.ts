@@ -6,7 +6,7 @@ import type { ChatMessage } from '@/shared/types';
 describe('lab ECAN projection (flag off)', () => {
   test('projection is identity when flag off', () => {
     const prev = process.env.LAB_ECAN_REFERENCE;
-    delete process.env.LAB_ECAN_REFERENCE;
+    process.env.LAB_ECAN_REFERENCE = '0';
     const messages: ChatMessage[] = [
       { role: 'system', content: 'sys' },
       { role: 'user', content: 'hello' },

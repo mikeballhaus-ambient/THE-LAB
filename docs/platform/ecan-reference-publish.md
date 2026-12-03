@@ -13,5 +13,5 @@ THE-LAB demonstrates the same **`@ecan-framework/core`** + **`@ecan-framework/no
 - Mapping: [ecan-mapping.md](./ecan-mapping.md)
 - Replication: [ecan-replication.md](./ecan-replication.md)
 - Programme: `plans/ecan-lab-reference/`
-- Enable: `LAB_ECAN_REFERENCE=1` (Node ≥22)
+- Default on (Node ≥22); opt out: `LAB_ECAN_REFERENCE=0`
 - Spec DOI: https://doi.org/10.5281/zenodo.24703888
