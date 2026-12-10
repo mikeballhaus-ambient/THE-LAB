@@ -32,6 +32,10 @@ import {
   labIntegrationsToolsManifest,
 } from './mcp-servers/lab-integrations/lab-integrations-mcp-server';
 import { workflowMcpServer, workflowToolsManifest } from './mcp-servers/workflow/workflow-mcp-server';
+import {
+  memoryGetMcpServer,
+  memoryGetToolsManifest,
+} from './mcp-servers/ecan/memory-get-mcp-server';
 
 class MCPToolRegistry {
   private static instance: MCPToolRegistry;
@@ -153,6 +157,7 @@ class MCPToolRegistry {
     // server: a lazily-imported registration is one failed module resolution away from silently not
     // existing, and a server that is not registered cannot be granted to any persona.
     await this.registerMCPServer(workflowMcpServer, workflowToolsManifest);
+    await this.registerMCPServer(memoryGetMcpServer, memoryGetToolsManifest);
 
     if (context7Enabled) await this.registerMCPServer(context7McpServer, context7ToolsManifest);
     if (webQueryEnabled) await this.registerMCPServer(webQueryMcpServer, webQueryToolsManifest);

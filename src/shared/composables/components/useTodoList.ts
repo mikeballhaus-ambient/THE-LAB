@@ -48,7 +48,10 @@ export function useTodoList(
 
   const debouncedTodoListUpdatedHandler = async (toolcallData: string, todolistRef: Map<string, TodoList[]> | undefined) => {
     try {
-      const { toolcall, operation } = parseToolData(toolcallData);
+      const { toolcall, toolresult, operation } = parseToolData(toolcallData);
+      if (!toolresult.success) {
+        return;
+      }
       const params = JSON.parse(toolcall.function.arguments || '{}');
 
       switch (operation) {

@@ -19,6 +19,7 @@ import {
 import MCPToolRegistry from "../../../mcp-tool";
 import * as personaUtils from './persona-utils'
 import { resolveSystemPromptAssembly } from '../../../../../shared/config/lab-system-prompt';
+import { registerLabDelegationChild } from '../../../../../backend/ecan/lab-owm-session-scope';
 
 export interface ActivatePersonaRequest {
   userId: number,
@@ -254,6 +255,10 @@ export class PersonaManagerUtils {
     }
 
     const newSessionId: string = crypto.randomUUID();
+    registerLabDelegationChild({
+      childSessionId: newSessionId,
+      parentSessionId: originatingSessionId,
+    });
     const userMessage: string = agentMessage
 
     try {

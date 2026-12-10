@@ -16,12 +16,24 @@ export function isLabEcanReferenceEnabled(): boolean {
   return parseEnvFlag(process.env.LAB_ECAN_REFERENCE, true);
 }
 
-/** Assurance profile for light P4; persona allowlists remain source of truth. */
-export type LabEcanAssuranceProfile = 'baseline' | 'standard';
+/**
+ * Legacy assurance profile id from env (expands to AssurancePolicy via
+ * `@ecan-framework/core` resolveAssurancePolicy in backend effective config).
+ * Persona allowlists remain source of truth for tool routing.
+ */
+export type LabEcanAssuranceProfile = 'baseline' | 'standard' | 'high-assurance';
 
 export function resolveLabEcanAssuranceProfile(): LabEcanAssuranceProfile {
   const raw = (process.env.LAB_ECAN_ASSURANCE_PROFILE ?? 'baseline').trim().toLowerCase();
-  return raw === 'standard' ? 'standard' : 'baseline';
+  if (raw === 'standard') return 'standard';
+  if (raw === 'high-assurance' || raw === 'highassurance') return 'high-assurance';
+  return 'baseline';
+}
+
+/** When set, wins over {@link resolveLabEcanAssuranceProfile} (catalog id or preset id). */
+export function resolveLabEcanAssurancePolicyIdFromEnv(): string | undefined {
+  const raw = process.env.LAB_ECAN_ASSURANCE_POLICY_ID?.trim();
+  return raw ? raw : undefined;
 }
 
 /** Char÷4 token proxy (same spirit as Big Brain / whitepaper §7.4). */

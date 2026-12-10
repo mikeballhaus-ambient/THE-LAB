@@ -25,6 +25,20 @@ import {
   TodoList,
   TodoItemCodeTaskSchema,
 } from '@/shared/types';
+import { resolveLabOwmContext } from '@/backend/ecan/lab-owm-session-scope';
+import {
+  cloneTodoList,
+  getLabTodoList,
+  listLabTodoListsForChatSession as storeListLabTodoListsForChatSession,
+  removeLabTodoList,
+  replaceLabTodoListsForChatSession,
+  upsertLabTodoList,
+} from '@/backend/mcp/mcp-servers/todo-list/lab-todo-list-store';
+
+type McpToolResult = {
+  content: Array<{ type: 'text'; text: string }>;
+  isError: boolean;
+};
 
 // 1. Initialize the Todo List MCP Server
 export const todoListMcpServer = new McpServer({
@@ -32,29 +46,96 @@ export const todoListMcpServer = new McpServer({
   version: '1.0.0',
 });
 
-// In-memory storage for todo lists (simulating database)
-const todoListsStore: Record<string, TodoList> = {};
+/** Lists in the chat tab bucket (host SoT). */
+export function listLabTodoListsForChatSession(sessionId: string): TodoList[] {
+  return storeListLabTodoListsForChatSession(sessionId);
+}
+
+/**
+ * Lists belonging to an OWM partition (root chat vs delegate child session).
+ * agentScope `root` → lists for owmSessionId without parentSessionId.
+ * agentScope `delegate.<childSessionId>` → child lists under parent owmSessionId.
+ */
+export function listLabTodoListsForOwmPartition(
+  owmSessionId: string,
+  agentScope: string,
+): TodoList[] {
+  if (agentScope.startsWith('delegate.')) {
+    const childSessionId = agentScope.slice('delegate.'.length);
+    return storeListLabTodoListsForChatSession(childSessionId).filter(
+      (list) => list.parentSessionId === owmSessionId,
+    );
+  }
+  return storeListLabTodoListsForChatSession(owmSessionId).filter(
+    (list) => !list.parentSessionId,
+  );
+}
+
+/** Lists visible to this chat tab (OWM partition). */
+export function listLabTodoListsForChatTab(chatTabSessionId: string): TodoList[] {
+  const ctx = resolveLabOwmContext(chatTabSessionId);
+  return listLabTodoListsForOwmPartition(ctx.owmSessionId, ctx.agentScope);
+}
+
+function partitionDeniedMessage(todoListId: string, chatTabSessionId: string): McpToolResult {
+  return {
+    content: [
+      {
+        type: 'text',
+        text: `Todo list '${todoListId}' is not available for chat session '${chatTabSessionId}'.`,
+      },
+    ],
+    isError: true,
+  };
+}
+
+export function assertTodoListInChatTab(
+  chatTabSessionId: string,
+  todoListId: string,
+): { ok: true; list: TodoList } | { ok: false; result: McpToolResult } {
+  const list = getLabTodoList(chatTabSessionId, todoListId);
+  if (!list) {
+    return {
+      ok: false,
+      result: {
+        content: [{ type: 'text', text: `Todo list with id '${todoListId}' does not exist.` }],
+        isError: true,
+      },
+    };
+  }
+  const allowed = listLabTodoListsForChatTab(chatTabSessionId);
+  if (!allowed.some((entry) => entry.todoListId === todoListId)) {
+    return { ok: false, result: partitionDeniedMessage(todoListId, chatTabSessionId) };
+  }
+  return { ok: true, list };
+}
+
+/** Best-effort ECAN OWM mirror after host SoT mutation (dynamic import avoids cycles). */
+function mirrorLabTodosToEcan(sessionId: string | undefined, list?: TodoList): void {
+  if (!sessionId && !list) return;
+  void import('@/shared/config/lab-ecan')
+    .then(({ isLabEcanReferenceEnabled }) => {
+      if (!isLabEcanReferenceEnabled()) return;
+      return import('@/backend/ecan/lab-owm-todo-sync').then((m) => {
+        if (list) {
+          m.syncLabOwmTodosForTodoList(list);
+          return;
+        }
+        if (sessionId) {
+          m.syncLabOwmTodosForChatSession(sessionId);
+        }
+      });
+    })
+    .catch((err) => {
+      const message = err instanceof Error ? err.message : String(err);
+      console.warn(`[ECAN] todo mirror hook failed: ${message}`);
+    });
+}
 
 export const syncTodoLists = (sessionId: string, todoLists: TodoList[]): void => {
-  // Clear existing todo lists for this session and replace with the new ones from frontend
-  for (const key in todoListsStore) {
-    if (todoListsStore[key].sessionId === sessionId) {
-      delete todoListsStore[key];
-    }
-  }
-
-  for (const todoList of todoLists) {
-    todoListsStore[todoList.todoListId] = {
-      todoListId: todoList.todoListId,
-      sessionId: todoList.sessionId,
-      parentSessionId: todoList.parentSessionId,
-      name: todoList.name,
-      description: todoList.description,
-      items: [...todoList.items], // Deep copy the items array
-      completed: todoList.completed
-    } as TodoList;
-  }
-}
+  replaceLabTodoListsForChatSession(sessionId, todoLists);
+  mirrorLabTodosToEcan(sessionId);
+};
 
 // ==========================================
 // TOOL 1: Create List
@@ -66,23 +147,37 @@ todoListMcpServer.registerTool(
     description: TODO_LIST_CREATE_LIST_DESC,
     inputSchema: createListSchemaFields,
   },
-  async ({ sessionId, name, todoListId }) => {
-    if (todoListsStore[todoListId]) {
+  async ({ sessionId, name, todoListId, parentSessionId }) => {
+    const owmCtx = resolveLabOwmContext(sessionId);
+    const resolvedParent =
+      parentSessionId ?? owmCtx.parentSessionId;
+
+    const existing = getLabTodoList(sessionId, todoListId);
+    if (existing) {
+      existing.name = name;
+      if (resolvedParent) {
+        existing.parentSessionId = resolvedParent;
+      } else {
+        existing.parentSessionId = undefined;
+      }
+      mirrorLabTodosToEcan(sessionId, existing);
       return {
-        content: [{ type: 'text', text: `Todo list with id '${todoListId}' already exists.` }],
-        isError: true,
+        content: [{ type: 'text', text: JSON.stringify(existing) }],
+        isError: false,
       };
     }
 
-    const newList = {
+    const newList: TodoList = {
       todoListId,
       sessionId,
+      ...(resolvedParent ? { parentSessionId: resolvedParent } : {}),
       name,
       items: [],
       completed: false,
     };
 
-    todoListsStore[todoListId] = newList;
+    upsertLabTodoList(sessionId, newList);
+    mirrorLabTodosToEcan(sessionId, newList);
     return {
       content: [{ type: 'text', text: JSON.stringify(newList) }],
       isError: false,
@@ -101,14 +196,11 @@ todoListMcpServer.registerTool(
     inputSchema: addTodoItemSchemaFields,
   },
   async ({ sessionId, todoListId, itemId, item, itemData, ...taskParams }) => {
-    void sessionId;
-    const todoList = todoListsStore[todoListId];
-    if (!todoList) {
-      return {
-        content: [{ type: 'text', text: `Todo list with id '${todoListId}' does not exist.` }],
-        isError: true,
-      };
+    const access = assertTodoListInChatTab(sessionId, todoListId);
+    if (!access.ok) {
+      return access.result;
     }
+    const todoList = access.list;
 
     const newTodoItem = {
       itemId,
@@ -124,6 +216,7 @@ todoListMcpServer.registerTool(
     }
 
     todoList.items.push(newTodoItem);
+    mirrorLabTodosToEcan(sessionId, todoList);
     return {
       content: [{ type: 'text', text: JSON.stringify(newTodoItem) }],
       isError: false,
@@ -142,14 +235,11 @@ todoListMcpServer.registerTool(
     inputSchema: updateTodoItemSchemaFields,
   },
   async ({ sessionId, todoListId, itemId, item, itemData, ...taskParams }) => {
-    void sessionId;
-    const todoList = todoListsStore[todoListId];
-    if (!todoList) {
-      return {
-        content: [{ type: 'text', text: `Todo list with id '${todoListId}' does not exist.` }],
-        isError: true,
-      };
+    const access = assertTodoListInChatTab(sessionId, todoListId);
+    if (!access.ok) {
+      return access.result;
     }
+    const todoList = access.list;
 
     const itemIndex = todoList.items.findIndex((itemItem: { itemId: string }) => itemItem.itemId === itemId);
     if (itemIndex === -1) {
@@ -167,6 +257,7 @@ todoListMcpServer.registerTool(
       todoList.items[itemIndex].task = TodoItemCodeTaskSchema.parse(taskParams.task)
     }
 
+    mirrorLabTodosToEcan(sessionId, todoList);
     return {
       content: [{ type: 'text', text: JSON.stringify(todoList.items[itemIndex]) }],
       isError: false,
@@ -185,14 +276,11 @@ todoListMcpServer.registerTool(
     inputSchema: markTodoItemCompletedSchemaFields,
   },
   async ({ sessionId, todoListId, itemId }) => {
-    void sessionId;
-    const todoList = todoListsStore[todoListId];
-    if (!todoList) {
-      return {
-        content: [{ type: 'text', text: `Todo list with id '${todoListId}' does not exist.` }],
-        isError: true,
-      };
+    const access = assertTodoListInChatTab(sessionId, todoListId);
+    if (!access.ok) {
+      return access.result;
     }
+    const todoList = access.list;
 
     const itemIndex = todoList.items.findIndex(item => item.itemId === itemId);
     if (itemIndex === -1) {
@@ -206,6 +294,7 @@ todoListMcpServer.registerTool(
     const allCompleted = todoList.items.every(item => item.completed);
     todoList.completed = allCompleted;
 
+    mirrorLabTodosToEcan(sessionId, todoList);
     return {
       content: [{ type: 'text', text: JSON.stringify(todoList.items[itemIndex]) }],
       isError: false,
@@ -225,14 +314,11 @@ todoListMcpServer.registerTool(
     inputSchema: markTodoItemIncompleteSchemaFields,
   },
   async ({ sessionId, todoListId, itemId }) => {
-    void sessionId;
-    const todoList = todoListsStore[todoListId];
-    if (!todoList) {
-      return {
-        content: [{ type: 'text', text: `Todo list with id '${todoListId}' does not exist.` }],
-        isError: true,
-      };
+    const access = assertTodoListInChatTab(sessionId, todoListId);
+    if (!access.ok) {
+      return access.result;
     }
+    const todoList = access.list;
 
     const itemIndex = todoList.items.findIndex((itemItem: { itemId: string }) => itemItem.itemId === itemId);
     if (itemIndex === -1) {
@@ -243,6 +329,7 @@ todoListMcpServer.registerTool(
     }
 
     todoList.items[itemIndex].completed = false;
+    mirrorLabTodosToEcan(sessionId, todoList);
     return {
       content: [{ type: 'text', text: JSON.stringify(todoList.items[itemIndex]) }],
       isError: false,
@@ -262,16 +349,14 @@ todoListMcpServer.registerTool(
     inputSchema: completeTodoListSchemaFields,
   },
   async ({ sessionId, todoListId }) => {
-    void sessionId;
-    const todoList = todoListsStore[todoListId];
-    if (!todoList) {
-      return {
-        content: [{ type: 'text', text: `Todo list with id '${todoListId}' does not exist.` }],
-        isError: true,
-      };
+    const access = assertTodoListInChatTab(sessionId, todoListId);
+    if (!access.ok) {
+      return access.result;
     }
+    const todoList = access.list;
 
     todoList.completed = true;
+    mirrorLabTodosToEcan(sessionId, todoList);
     return {
       content: [{ type: 'text', text: JSON.stringify(todoList) }],
       isError: false,
@@ -291,17 +376,13 @@ todoListMcpServer.registerTool(
     inputSchema: getTodoListStateSchemaFields,
   },
   async ({ sessionId, todoListId }) => {
-    void sessionId;
-    const todoList = todoListsStore[todoListId];
-    if (!todoList) {
-      return {
-        content: [{ type: 'text', text: `Todo list with id '${todoListId}' does not exist.` }],
-        isError: true,
-      };
+    const access = assertTodoListInChatTab(sessionId, todoListId);
+    if (!access.ok) {
+      return access.result;
     }
 
     return {
-      content: [{ type: 'text', text: JSON.stringify(todoList) }],
+      content: [{ type: 'text', text: JSON.stringify(access.list) }],
       isError: false,
     };
   }
@@ -319,8 +400,7 @@ todoListMcpServer.registerTool(
     inputSchema: listTodoListsSchemaFields,
   },
   async ({ sessionId, limit }) => {
-    void sessionId;
-    const todoListsArray = Object.values(todoListsStore);
+    const todoListsArray = listLabTodoListsForChatTab(sessionId);
     const limitedTodoLists = limit ? todoListsArray.slice(0, limit) : todoListsArray;
 
     return {
@@ -342,15 +422,17 @@ todoListMcpServer.registerTool(
     inputSchema: removeTodoListSchemaFields,
   },
   async ({ sessionId, todoListId }) => {
-    void sessionId;
-    if (!todoListsStore[todoListId]) {
-      return {
-        content: [{ type: 'text', text: `Todo list with id '${todoListId}' does not exist.` }],
-        isError: true,
-      };
+    const access = assertTodoListInChatTab(sessionId, todoListId);
+    if (!access.ok) {
+      return access.result;
     }
+    const existing = access.list;
 
-    delete todoListsStore[todoListId];
+    const mirrorSessionId = existing.sessionId;
+    const mirrorList = cloneTodoList(existing);
+    removeLabTodoList(sessionId, todoListId);
+    // Sync after delete so removed foreign ids cancel in OWM.
+    mirrorLabTodosToEcan(mirrorSessionId, mirrorList);
     return {
       content: [{ type: 'text', text: `Todo list '${todoListId}' has been removed.` }],
       isError: false,
@@ -370,14 +452,11 @@ todoListMcpServer.registerTool(
     inputSchema: removeTodoItemSchemaFields,
   },
   async ({ sessionId, todoListId, itemId }) => {
-    void sessionId;
-    const todoList = todoListsStore[todoListId];
-    if (!todoList) {
-      return {
-        content: [{ type: 'text', text: `Todo list with id '${todoListId}' does not exist.` }],
-        isError: true,
-      };
+    const access = assertTodoListInChatTab(sessionId, todoListId);
+    if (!access.ok) {
+      return access.result;
     }
+    const todoList = access.list;
 
     const itemIndex = todoList.items.findIndex(item => item.itemId === itemId);
     if (itemIndex === -1) {
@@ -388,6 +467,7 @@ todoListMcpServer.registerTool(
     }
 
     todoList.items.splice(itemIndex, 1);
+    mirrorLabTodosToEcan(sessionId, todoList);
     return {
       content: [{ type: 'text', text: `Todo item '${itemId}' has been removed from list '${todoListId}'.` }],
       isError: false,

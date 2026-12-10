@@ -4,7 +4,7 @@ THE-LAB is the **second official ECAN reference** (after Big Brain): Laboratory 
 
 | Phase | Status | Notes |
 |-------|--------|-------|
-| 0 Deps/docs | Done | Node ≥22, `@ecan-framework/*` ^0.1.0, `LAB_ECAN_REFERENCE` default on (opt out `=0`), [ecan-mapping.md](../../docs/platform/ecan-mapping.md) |
+| 0 Deps/docs | Done | Node ≥22, `@ecan-framework/*` ^0.2.0, `LAB_ECAN_REFERENCE` default on (opt out `=0`), [ecan-mapping.md](../../docs/platform/ecan-mapping.md) |
 | 1 Thin hooks | Done | `src/backend/ecan/` — OWM, offload, light P4, finalize metrics |
 | 2 NCP-E | Done | `npm run ecan:ncp-sample` → [ecan-replication.md](../../docs/platform/ecan-replication.md) |
 | 3 Chat indicators | Done | Savings chips + Dexie `labEcanSavingsIndicatorsVisible` |

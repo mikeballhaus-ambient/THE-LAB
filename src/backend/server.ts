@@ -111,6 +111,15 @@ const mcpRegistry = MCPToolRegistry.getInstance();
 // Start the server
 const start = async () => {
   await mcpRegistry.loadDefaultServers()
+  try {
+    const { registerLabMcpToolsWithEcan } = await import('./ecan/lab-ecan-runtime');
+    registerLabMcpToolsWithEcan(
+      mcpRegistry.getRegisteredTools().map((tool) => tool.id),
+    );
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.warn(`[ECAN] MCP tool digest registry skipped: ${message}`);
+  }
   // The persona Tools tab reads the `tools` catalogue table, not the live registry. Without this
   // reconcile, a newly registered MCP server (e.g. Workflow Studio, Knowledge Base) is callable by an
   // agent but unassignable in Settings — so keep the catalogue derived from what actually loaded.
