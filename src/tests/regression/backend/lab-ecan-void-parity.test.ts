@@ -90,7 +90,6 @@ describe('lab ECAN void parity', () => {
       {
         role: 'tool',
         tool_call_id: 'call-1',
-        name: 'read_file',
         content: '{"owmLedgerId":"ledger-test-1","tool":"read_file","recallTool":"memory_get"}',
       },
       { role: 'user', content: 'what did you find?' },

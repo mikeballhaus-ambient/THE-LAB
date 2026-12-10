@@ -17,9 +17,15 @@ export function strField(
   return undefined;
 }
 
-export function numField(obj: Record<string, unknown>, key: string): number | undefined {
-  const v = obj[key];
-  return typeof v === 'number' && Number.isFinite(v) ? v : undefined;
+export function numField(
+  obj: Record<string, unknown>,
+  ...keys: string[]
+): number | undefined {
+  for (const k of keys) {
+    const v = obj[k];
+    if (typeof v === 'number' && Number.isFinite(v)) return v;
+  }
+  return undefined;
 }
 
 export function textFromToolBody(body: Record<string, unknown>): string | undefined {

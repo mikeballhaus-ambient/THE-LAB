@@ -24,7 +24,6 @@ import { eraseDigestModule, asRegistryDigest } from './tool-digests/types';
 import { createExternalToolDigest } from './tool-digests/external-generic';
 import { labNormalizeToolResultBody } from './tool-digests/lab-normalize-tool-body';
 import {
-  clearLabEcanDigestContext,
   getLabEcanDigestToolArgs,
   getLabEcanDigestToolOk,
 } from './tool-digests/lab-digest-context';
