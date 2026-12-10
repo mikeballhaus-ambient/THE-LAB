@@ -29,7 +29,7 @@ Live chat chips show the same spirit per turn when indicators are visible (Dexie
 
 | | Big Brain | THE-LAB |
 |--|-----------|---------|
-| Packages | `@ecan-framework/core` + `node` | Same `^0.1.0` |
+| Packages | `@ecan-framework/core` + `node` | Same `^0.2.0` |
 | Win | Companion RAG + §7.4 NCP-E bands | Multi-persona Laboratory + Sidecar MCP token savings |
 | UX | Chat indicators + ECAN lab | Chat indicators + Dexie show/hide only |
 

@@ -1,25 +1,40 @@
-import { auditToolCall } from '@ecan-framework/node';
+import { isLabEcanReferenceEnabled } from '@/shared/config/lab-ecan';
 import {
-  isLabEcanReferenceEnabled,
-  resolveLabEcanAssuranceProfile,
-} from '@/shared/config/lab-ecan';
+  auditLabToolInvocation,
+  refuseLabHostToolPayload,
+  type LabEcanAuditVerdict,
+} from '@/backend/ecan/lab-ecan-bridge';
+
+export type PersonaEcanAuditResult =
+  | { ok: true }
+  | { ok: false; reason: string; refusePayload?: string };
 
 /**
- * Light P4: treat persona allowlist membership as "route known".
- * Does not replace persona/Sidecar/production enforcer — compose after those pass.
+ * P4 composed after persona allowlist (void reference host bridge).
+ * Does not replace Sidecar/production enforcer.
  */
 export function auditPersonaToolCallForEcan(input: {
   toolId: string;
   personaAllowsTool: boolean;
-}): { ok: true } | { ok: false; reason: string } {
+  args?: Record<string, unknown>;
+}): PersonaEcanAuditResult {
   if (!isLabEcanReferenceEnabled()) {
     return { ok: true };
   }
-  const profile =
-    resolveLabEcanAssuranceProfile() === 'standard' ? 'standard' : 'baseline';
-  const result = auditToolCall(input.toolId, input.personaAllowsTool, profile);
-  if (result.ok) {
+
+  const verdict: LabEcanAuditVerdict = auditLabToolInvocation({
+    toolName: input.toolId,
+    args: input.args ?? {},
+    routeKnown: input.personaAllowsTool,
+  });
+
+  if (verdict.ok) {
     return { ok: true };
   }
-  return { ok: false, reason: result.reason };
+
+  return {
+    ok: false,
+    reason: verdict.reason,
+    refusePayload: refuseLabHostToolPayload(verdict),
+  };
 }

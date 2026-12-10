@@ -3,11 +3,16 @@ import * as chatHelper from '../open-ai/chat-helper';
 import type { ChatRequestPayload } from '@/shared/types/llm-provider';
 import type { MCPToolInterface, MCPToolSchema } from '@/shared/types/mcp-tools';
 import { mergePersonaUniversalTools } from '@/shared/constants/lab-session-todo-tools';
+import { isLabEcanReferenceEnabled } from '@/shared/config/lab-ecan';
+import { registerLabMcpToolsWithEcan } from '@/backend/ecan/lab-ecan-runtime';
 
 export function resolveChatRequestTools<S extends z.ZodTypeAny>(
   tools: MCPToolInterface<S>[],
   config: ChatRequestPayload,
 ): MCPToolSchema[] {
+  if (isLabEcanReferenceEnabled()) {
+    registerLabMcpToolsWithEcan(tools.map((tool) => tool.id));
+  }
   const personaAllowed = new Set(mergePersonaUniversalTools(config.personaConfig?.tools ?? []));
   const structural = new Set(config.structuralToolIds ?? []);
   const out: MCPToolSchema[] = [];

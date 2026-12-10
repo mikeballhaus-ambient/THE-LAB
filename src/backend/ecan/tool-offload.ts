@@ -1,14 +1,15 @@
-import {
-  buildToolResultActionHint,
-  buildToolResultDigest,
-  buildToolResultPointerPayload,
-  classifyToolResultOffload,
-  formatToolResultPointerMessage,
-} from '@ecan-framework/core';
-import { appendOwmLedgerEvent, peekNextOwmTurnIndex } from '@ecan-framework/node';
+import { peekNextOwmTurnIndex, renderAndLedgerToolResult } from '@ecan-framework/node';
 import { estimatePromptTokensFromText, isLabEcanReferenceEnabled } from '@/shared/config/lab-ecan';
 import { ensureLabEcanSqliteReady } from './bootstrap';
+import { labEcanToolResultOffloadMode } from './lab-ecan-effective';
+import { getLabEcanRuntime, getLabToolRegistry } from './lab-ecan-runtime';
 import { adjustLabEcanToolTokens, noteLabEcanToolUsed } from './turn-context';
+import {
+  clearLabEcanDigestContext,
+  setLabEcanDigestContext,
+} from './tool-digests/lab-digest-context';
+import { resolveLabOwmContext } from './lab-owm-session-scope';
+import { recordLabToolPointer } from './lab-tool-offload-store';
 
 /**
  * Hybrid offload: inline for tiny classified results; otherwise ledger + pointer for the model.
@@ -20,6 +21,7 @@ export function maybeOffloadToolResultForEcan(input: {
   toolName: string;
   ok: boolean;
   content: string;
+  toolArgs?: Record<string, unknown>;
 }): string {
   if (!isLabEcanReferenceEnabled() || !ensureLabEcanSqliteReady()) {
     return input.content;
@@ -28,51 +30,69 @@ export function maybeOffloadToolResultForEcan(input: {
   noteLabEcanToolUsed(input.sessionId, input.toolName);
 
   const fullText = input.content ?? '';
-  const offloadClass = classifyToolResultOffload(input.toolName);
-  if (offloadClass === 'inline' && fullText.length < 768) {
+  const offloadMode = labEcanToolResultOffloadMode();
+  if (offloadMode === 'inline') {
     return fullText;
   }
 
   try {
-    const turnIndex = peekNextOwmTurnIndex(input.sessionId);
-    const digest = buildToolResultDigest(input.toolName, fullText);
-    const actionHint = buildToolResultActionHint({
+    setLabEcanDigestContext(input.toolArgs, input.ok);
+    const runtime = getLabEcanRuntime();
+    const owmCtx = resolveLabOwmContext(input.sessionId);
+    const rendered = renderAndLedgerToolResult({
       toolName: input.toolName,
       fullText,
-    });
-    const event = appendOwmLedgerEvent({
-      sessionId: input.sessionId,
-      turnIndex,
+      offloadMode,
+      adapter: runtime.tools,
+      registry: getLabToolRegistry(),
+      sessionId: owmCtx.owmSessionId,
+      agentScope: owmCtx.agentScope,
       eventType: 'tool_execution',
-      payload: {
+      extraPayload: {
         toolCallId: input.toolCallId,
-        toolName: input.toolName,
         ok: input.ok,
-        preview: fullText.slice(0, 320),
-        fullText: fullText.slice(0, 200_000),
-        byteLen: fullText.length,
         provenance: 'tool',
+        toolArgs: input.toolArgs,
       },
     });
-    const pointerPayload = buildToolResultPointerPayload({
-      ledgerEventId: event.id,
-      toolName: input.toolName,
-      ok: input.ok,
-      byteLen: fullText.length,
-      actionHint,
-      offloadClass,
-      digest,
-    });
-    const pointerMessage = formatToolResultPointerMessage(pointerPayload);
+    if (!rendered.offloaded) {
+      return rendered.modelText;
+    }
+
+    if (rendered.ledgerEventId) {
+      let ok = input.ok;
+      if (rendered.digest && typeof rendered.digest.ok === 'boolean') {
+        ok = rendered.digest.ok;
+      }
+      let turnIndex = 0;
+      try {
+        turnIndex = Math.max(
+          0,
+          peekNextOwmTurnIndex(owmCtx.owmSessionId, owmCtx.agentScope) - 1,
+        );
+      } catch {
+        /* sqlite optional in unit paths */
+      }
+      recordLabToolPointer(input.sessionId, {
+        ledgerEventId: rendered.ledgerEventId,
+        turnIndex,
+        toolName: input.toolName,
+        ok,
+        byteLen: fullText.length,
+        digestSummary: rendered.digestSummary ?? '',
+      });
+    }
 
     const baselineTok = estimatePromptTokensFromText(fullText);
-    const ecanTok = estimatePromptTokensFromText(pointerMessage);
+    const ecanTok = estimatePromptTokensFromText(rendered.modelText);
     adjustLabEcanToolTokens(input.sessionId, baselineTok, ecanTok);
 
-    return pointerMessage;
+    return rendered.modelText;
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     console.warn(`[ECAN] tool offload failed (inline fallback): ${message}`);
     return fullText;
+  } finally {
+    clearLabEcanDigestContext();
   }
 }

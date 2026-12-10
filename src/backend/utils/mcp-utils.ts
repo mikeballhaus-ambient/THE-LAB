@@ -11,7 +11,6 @@ import {
   MCPToolData,
   MCPToolInterface,
   MCPToolResponse,
-  listTodoListsSchemaFields,
   ToolCallEventData,
   ToolResultEventData,
   switchPersonaSchemaFields as PersonaManagerParamsSchema,
@@ -112,27 +111,17 @@ ${result.output}`
   }
 
   public async fetchTodoListItems(sessionId: string, userId: number): Promise<MCPToolResponse> {
-    const toolRegistry = MCPToolRegistry.getInstance();
-    const listTool = toolRegistry.getTool('todo_list_list_todo_lists', userId) as MCPToolInterface<
-      typeof listTodoListsSchemaFields
-    >;
-
-    if (!listTool) {
-      (await VSCodeLogger.getInstance()).error(`[MCP-UTILS]: todo_list_list_todo_lists tool not found`);
-      return {
-        content: 'todo_list_list_todo_lists tool not found',
-        success: false,
-        type: "tool_result",
-        tool_call_id: 'todo_list_list_todo_lists'
-      } as MCPToolResponse
-    }
-
-    const params = listTodoListsSchemaFields.parse({
-      sessionId,
-      limit: 10
-    });
-
-    return await listTool.execute(params);
+    void userId;
+    const { listLabTodoListsForChatTab } = await import(
+      '@/backend/mcp/mcp-servers/todo-list/todo-list-mcp-server'
+    );
+    const limitedTodoLists = listLabTodoListsForChatTab(sessionId).slice(0, 10);
+    return {
+      content: JSON.stringify(limitedTodoLists),
+      success: true,
+      type: 'tool_result',
+      tool_call_id: 'todo_list_list_todo_lists',
+    } as MCPToolResponse;
   }
 
   public async executeToolSequence(
@@ -222,21 +211,6 @@ ${result.output}`
         canAgentExecute = false
       }
 
-      if (canToolRun) {
-        const { auditPersonaToolCallForEcan } = await import('../ecan/p4-persona-audit');
-        const ecanAudit = auditPersonaToolCallForEcan({
-          toolId,
-          personaAllowsTool: allowedTools.includes(toolId),
-        });
-        if (!ecanAudit.ok) {
-          const errorMsg = `ECAN P4 blocked tool "${toolId}": ${ecanAudit.reason}`;
-          (await VSCodeLogger.getInstance()).error(`[MCP-UTILS]: ${errorMsg}`);
-          await memory.addTurn({ userId, sessionId, role: 'assistant', content: errorMsg });
-          canToolRun = false;
-          canAgentExecute = false;
-        }
-      }
-
       const { isToolAllowedForLabSidecarSession } = await import('./lab-sidecar-tool-profile-session');
       if (canToolRun && !isToolAllowedForLabSidecarSession(sessionId, toolId)) {
         const errorMsg = `Tool "${toolId}" is not available in the current Lab Sidecar profile (use Open Laboratory for full repo tools).`;
@@ -269,6 +243,24 @@ ${result.output}`
           canToolRun = false;
         } else {
           parsedToolParams = validated.data as Record<string, unknown>;
+        }
+      }
+
+      if (canToolRun) {
+        const { auditPersonaToolCallForEcan } = await import('../ecan/p4-persona-audit');
+        const ecanAudit = auditPersonaToolCallForEcan({
+          toolId,
+          personaAllowsTool: allowedTools.includes(toolId),
+          args: parsedToolParams,
+        });
+        if (!ecanAudit.ok) {
+          const errorMsg =
+            ecanAudit.refusePayload ??
+            `ECAN P4 blocked tool "${toolId}": ${ecanAudit.reason}`;
+          (await VSCodeLogger.getInstance()).error(`[MCP-UTILS]: ECAN P4 blocked tool "${toolId}": ${ecanAudit.reason}`);
+          await memory.addTurn({ userId, sessionId, role: 'assistant', content: errorMsg });
+          canToolRun = false;
+          canAgentExecute = false;
         }
       }
 
@@ -327,6 +319,7 @@ ${result.output}`
             toolId === 'ui_automation_discover_elements'
               ? truncateUiAutomationDiscoveryContent(agentFacingContent)
               : truncateToolResultContent(agentFacingContent);
+          const failureContentForAgent = truncatedContent;
           try {
             const { maybeOffloadToolResultForEcan } = await import('../ecan/tool-offload');
             truncatedContent = maybeOffloadToolResultForEcan({
@@ -335,6 +328,10 @@ ${result.output}`
               toolName: toolId,
               ok: Boolean(toolResult.success),
               content: truncatedContent,
+              toolArgs:
+                parsedToolParams && typeof parsedToolParams === 'object'
+                  ? (parsedToolParams as Record<string, unknown>)
+                  : undefined,
             });
           } catch {
             // ECAN offload is best-effort
@@ -350,12 +347,16 @@ ${result.output}`
               sessionId,
               toolId,
               toolCall.function.arguments,
-              toolResult.content ?? '',
+              failureContentForAgent ?? '',
               currentTime
             );
             toolResult = {
               ...toolResult,
-              content: buildEnrichedToolFailureContent(toolId, toolResult.content ?? 'Tool returned failure', toolFailureSummaries),
+              content: buildEnrichedToolFailureContent(
+                toolId,
+                failureContentForAgent ?? 'Tool returned failure',
+                toolFailureSummaries,
+              ),
             };
           }
 
@@ -610,7 +611,8 @@ ${result.output}`
         const toolName = uiResponse.toolcall.function.name;
         if (
           (toolName === 'todo_list' || toolName.startsWith('todo_list_')) &&
-          io
+          io &&
+          toolResult?.success
         ) {
           (await VSCodeLogger.getInstance()).error(`[MCP-UTILS]: sending todolist data to ui: ${JSON.stringify(uiResponse as MCPToolData)}`);
           await chatUtils.dispatchUIResponse(io, SOCKET_EVENTS.TODO_LIST_UPDATED, JSON.stringify(uiResponse as MCPToolData), 500);

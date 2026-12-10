@@ -30,7 +30,7 @@ export function isLabSessionTodoToolId(toolId: string): toolId is LabSessionTodo
 export const LAB_SESSION_TODO_VS_NEURAL_MEMORY_HINT =
   'For user-visible in-chat todo lists (Laboratory top overlay), use todo_list_* tools with sessionId — not nmem_todo / neural-memory (cross-session agent memory only).';
 
-export const TODO_LIST_CREATE_LIST_DESC = `Creates a session todo list the user sees in the Laboratory todo overlay (top of chat). ${LAB_SESSION_TODO_VS_NEURAL_MEMORY_HINT} List starts empty; follow with todo_list_add_todo_item.`;
+export const TODO_LIST_CREATE_LIST_DESC = `Upserts a session todo list (Laboratory overlay) for this chat tab by todoListId: creates an empty list when missing in this tab; when the id already exists in this tab, updates name/parent without clearing items. todoListId is unique per chat tab only — the same id in another tab is a separate list. ${LAB_SESSION_TODO_VS_NEURAL_MEMORY_HINT} Follow with todo_list_add_todo_item for items; do not mint a new todoListId after a successful upsert.`;
 
 export const TODO_LIST_ADD_TODO_ITEM_DESC = `Adds an item to a session todo list (Lab UI overlay). ${LAB_SESSION_TODO_VS_NEURAL_MEMORY_HINT} Optionally attach a code task (type, priority, dependencies).`;
 
